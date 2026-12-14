@@ -83,6 +83,7 @@ def run(driver):
             canonical = {
                 'read_file', 'write_file', 'list_directory', 'glob', 'search_code',
                 'apply_patch', 'edit_file', 'shell', 'diagnostics', 'git', 'todo',
+                'search_knowledge', 'get_document', 'list_knowledge_sources',
                 'create_plan_file', 'web_fetch', 'browser_read',
             } | BROWSER_AUTOMATION_TOOLS
             declarations = call('_declarations')
@@ -93,7 +94,8 @@ def run(driver):
             assert nav_props.get('visible', {}).get('type') == 'boolean', nav_props
             readonly = {
                 'read_file', 'list_directory', 'glob', 'search_code', 'diagnostics',
-                'git', 'todo', 'web_fetch', 'browser_read',
+                'git', 'todo', 'search_knowledge', 'get_document', 'list_knowledge_sources',
+                'web_fetch', 'browser_read',
             } | BROWSER_AUTOMATION_TOOLS
             ask_declarations = call('_declarations', mode='Ask')
             assert {d['function']['name'] for d in ask_declarations} == readonly

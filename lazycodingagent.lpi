@@ -190,6 +190,10 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="uToolKnowledge.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="uAgentToolPaths.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

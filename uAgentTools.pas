@@ -15,6 +15,7 @@ uses
   uToolRunProcess,
   uToolDiagnostics,
   uToolTodo,
+  uToolKnowledge,
   uToolApplyPatch,
   uToolEditFile,
   uToolGit,
@@ -74,6 +75,9 @@ begin
   RegisterTool(TToolDiagnostics.Create(FContext));
   RegisterTool(TToolGit.Create(FContext));
   RegisterTool(TToolTodo.Create(FContext));
+  RegisterTool(TToolSearchKnowledge.Create(FContext));
+  RegisterTool(TToolGetDocument.Create(FContext));
+  RegisterTool(TToolListKnowledgeSources.Create(FContext));
   RegisterTool(TToolCreatePlanFile.Create(FContext));
   RegisterTool(TToolWebFetch.Create(FContext));
   RegisterTool(TToolWebSearch.Create(FContext));

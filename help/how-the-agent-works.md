@@ -30,7 +30,7 @@ This pattern is often called **ReAct**: the model reasons in natural language, t
 You → system + history → (optional summarize) → LLM → (optional tools) → LLM → … → final reply
 ```
 
-Local knowledge search combines a keyword match with a numeric rank and returns a short excerpt plus its origin. Retrieved notes are wrapped as untrusted excerpts and are not app instructions. The agent does not call that search yet.
+Local knowledge search combines a keyword match with a numeric rank and returns a short excerpt plus its origin. Retrieved notes are wrapped as untrusted excerpts and are not app instructions. The agent can call `search_knowledge`, `get_document`, and `list_knowledge_sources` to read indexed workspace knowledge (read-only). Before a model call, when the workspace has at least one knowledge source and your message is non-empty, a block of at most 1500 characters of excerpt text may be appended to that user turn. That block is not part of the trusted system prompt. A longer block is cut at a chunk boundary and marked `[truncated knowledge]`.
 
 ## What goes into the system prompt
 

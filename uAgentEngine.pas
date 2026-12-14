@@ -193,7 +193,7 @@ implementation
 
 uses
   Forms, uAgentRunThread, uAgentToolBase, uChatImageStore, uLlmMessageRepair,
-  uAgentUiSyncJobs;
+  uAgentUiSyncJobs, uKnowledgeBackend;
 
 function TruncationHintForFinishReason(const AReason: string): string;
 begin
@@ -962,6 +962,7 @@ var
   UserLogText: string;
   AttIdx: Integer;
   LlmRecoveryStage: Integer;
+  Enrich, ChunkIds: string;
 begin
   FInWorkerRun := True;
   FSyncRunStep := 0;
@@ -982,6 +983,15 @@ begin
 
     UserMsg := StringToChatRole('user');
     UserMsg.Content := AUserPrompt;
+    { Retrieved excerpts are untrusted. They belong on the user turn.
+      Do not copy this block into BuildSystemPrompt. }
+    ChunkIds := '';
+    Enrich := BuildKnowledgeEnrichment(FContext.WorkspaceId, AUserPrompt, ChunkIds);
+    if Enrich <> '' then begin
+      if UserMsg.Content <> '' then
+        UserMsg.Content := UserMsg.Content + LineEnding + LineEnding;
+      UserMsg.Content := UserMsg.Content + Enrich;
+    end;
     SetLength(UserMsg.Attachments, Length(AAttachments));
     for AttIdx := 0 to High(AAttachments) do
       UserMsg.Attachments[AttIdx] := AAttachments[AttIdx];
@@ -1005,6 +1015,8 @@ begin
           UserLogText := UserLogText + LineEnding;
         UserLogText := UserLogText + FormatAttachmentsSummary(AAttachments);
       end;
+      if ChunkIds <> '' then
+        UserLogText := UserLogText + LineEnding + 'knowledge_chunks: ' + ChunkIds;
       NotifyExecutionLogAdded(FExecutionLog.AddUserPrompt(UserLogText,
         FormatMessagesForDisplay(MessagesCopy, ToolDefs, ToolDefinitionsSentInApiPayload)));
     end;

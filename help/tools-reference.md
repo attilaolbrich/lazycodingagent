@@ -93,6 +93,26 @@ Read or replace a **session-local** task list (pending / in_progress / completed
 
 **Modes:** Ask, Plan, Agent.
 
+### search_knowledge
+
+Search indexed workspace knowledge and return **untrusted** excerpt citations with title, location, and chunk id. Read-only; does not change which tools are allowed.
+
+**Parameters:** `query` (required); `k` — max hits, 1–8 (default 5).
+
+**Modes:** Ask, Plan, Agent.
+
+### get_document
+
+Load full text of an indexed document by `document_id` (from search results). Output is prefixed with `[untrusted document]`. Read-only.
+
+**Modes:** Ask, Plan, Agent.
+
+### list_knowledge_sources
+
+List knowledge source id, kind, and uri for the workspace. Read-only.
+
+**Modes:** Ask, Plan, Agent.
+
 ### create_plan_file
 
 Save plan markdown under `<workspace>/.plan/plan-*.md`.

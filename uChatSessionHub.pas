@@ -132,6 +132,7 @@ begin
   ExecutionLog := TAgentExecutionLog.Create;
   ToolErrorLog := TAgentToolErrorLog.Create(ASessionId, AWorkspaceId, AWorkspaceRoot);
   Engine := TAgentEngine.Create(AWorkspaceRoot);
+  Engine.Context.WorkspaceId := AWorkspaceId;
   Engine.ExecutionLog := ExecutionLog;
   Engine.ToolErrorLog := ToolErrorLog;
   try
@@ -367,6 +368,7 @@ begin
     E.PromptCacheSettings := APromptCacheSettings;
     E.Client.PromptCacheSettings := APromptCacheSettings;
     E.Context.WorkspaceRoot := FWorkspaceRoot;
+    E.Context.WorkspaceId := FWorkspaceId;
   end;
 end;
 

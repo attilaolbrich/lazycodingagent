@@ -37,6 +37,7 @@ type
     FCancelDeadline: QWord;
     FAllowModifyOutsideWorkspace: Boolean;
     FChatSessionId: string;
+    FWorkspaceId: string;
     FAllowBrowserLocalhost: Boolean;
     FAllowBrowserInteractive: Boolean;
     FAllowBrowserSensitive: Boolean;
@@ -56,6 +57,7 @@ type
     property AllowModifyOutsideWorkspace: Boolean read FAllowModifyOutsideWorkspace
       write FAllowModifyOutsideWorkspace;
     property ChatSessionId: string read FChatSessionId write FChatSessionId;
+    property WorkspaceId: string read FWorkspaceId write FWorkspaceId;
     property AllowBrowserLocalhost: Boolean read FAllowBrowserLocalhost
       write FAllowBrowserLocalhost;
     property AllowBrowserInteractive: Boolean read FAllowBrowserInteractive

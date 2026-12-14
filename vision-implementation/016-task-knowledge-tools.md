@@ -86,11 +86,11 @@ If you hooked `tests/test_local_tools.py`, run that too via `bash tests/run_test
 
 ## 11. Done when
 
-- [ ] Three tools registered and tested.
-- [ ] System prompt text does not contain the untrusted wrapper.
-- [ ] Tool count unchanged after a hostile document search.
-- [ ] Help pages updated.
-- [ ] Checkbox 016 checked, **NEXT** is task 017.
+- [x] Three tools registered and tested.
+- [x] System prompt text does not contain the untrusted wrapper.
+- [x] Tool count unchanged after a hostile document search.
+- [x] Help pages updated.
+- [x] Checkbox 016 checked, **NEXT** is task 017.
 
 ## 12. Stop
 

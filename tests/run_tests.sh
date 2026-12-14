@@ -74,6 +74,8 @@ if command -v lazbuild >/dev/null 2>&1; then
   "$ROOT/tests/test_knowledge_search"
   lazbuild "$ROOT/tests/test_knowledge_backend.lpi"
   "$ROOT/tests/test_knowledge_backend"
+  lazbuild "$ROOT/tests/test_knowledge_tools.lpi"
+  "$ROOT/tests/test_knowledge_tools"
 fi
 "$TEST_OUTPUT/test_agent_rules" "$TEST_OUTPUT/rules-fixture"
 "$TEST_OUTPUT/test_web_fetch" "$ROOT/tests/fixtures/web_fetch/sample.html"

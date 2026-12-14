@@ -192,7 +192,7 @@ This runs [`scripts/build-sqlite-static.sh`](scripts/build-sqlite-static.sh) (or
 
 **Lazarus IDE:** open `lazycodingagent.lpi` and **Build** after the install script above (same as CLI). Compile **`LazySqliteStatic.lpk`** once in the IDE if the package is not resolved. The main app links SQLite through **`uSqlite3Embed`**; it does not open databases at startup yet.
 
-**Verify:** `lazbuild tests/test_app_database.lpi` then `./tests/test_app_database` (or run [`tests/run_tests.sh`](tests/run_tests.sh), which includes this when `lazbuild` is available). Local `.md` / `.txt` ingest (API only, no Knowledge Base dialog yet) writes chunks into each workspace’s `workspace.db`; see `tests/test_knowledge_ingest`. Chunk embeddings are optional float32 blobs via [`uEmbeddingProvider.pas`](uEmbeddingProvider.pas) (default offline provider, no vendor API); see `tests/test_embeddings`. Hybrid knowledge search (FTS candidates plus in-process cosine rank) lives in [`uSqliteKnowledgeIndex.pas`](data/sqlite/uSqliteKnowledgeIndex.pas); the local knowledge service ([`uKnowledgeBackend.pas`](uKnowledgeBackend.pas), `IKnowledgeBackend`) returns hits as untrusted excerpts and is not an agent tool yet; see `tests/test_vector_math`, `tests/test_knowledge_search`, and `tests/test_knowledge_backend`.
+**Verify:** `lazbuild tests/test_app_database.lpi` then `./tests/test_app_database` (or run [`tests/run_tests.sh`](tests/run_tests.sh), which includes this when `lazbuild` is available). Local `.md` / `.txt` ingest (API only, no Knowledge Base dialog yet) writes chunks into each workspace’s `workspace.db`; see `tests/test_knowledge_ingest`. Chunk embeddings are optional float32 blobs via [`uEmbeddingProvider.pas`](uEmbeddingProvider.pas) (default offline provider, no vendor API); see `tests/test_embeddings`. Hybrid knowledge search (FTS candidates plus in-process cosine rank) lives in [`uSqliteKnowledgeIndex.pas`](data/sqlite/uSqliteKnowledgeIndex.pas); the local knowledge service ([`uKnowledgeBackend.pas`](uKnowledgeBackend.pas), `IKnowledgeBackend`) and read-only agent tools `search_knowledge`, `get_document`, and `list_knowledge_sources` return untrusted excerpts; see `tests/test_vector_math`, `tests/test_knowledge_search`, `tests/test_knowledge_backend`, and `tests/test_knowledge_tools`.
 
 Legacy scripts [`scripts/build-terminal-deps.sh`](scripts/build-terminal-deps.sh) / [`.ps1`](scripts/build-terminal-deps.ps1) only link terminal packages; prefer `install-lca-lazarus.*`.
 
@@ -393,7 +393,7 @@ If Fetch Models or chat fails with an OpenSSL error on Linux, install the runtim
 
 ### Agent tools (JSON contract)
 
-Advertised tools: `read_file`, `write_file`, `list_directory`, `glob`, `search_code`, `apply_patch`, `edit_file`, `shell`, `diagnostics`, `git`, `todo`, `create_plan_file`.
+Advertised tools: `read_file`, `write_file`, `list_directory`, `glob`, `search_code`, `apply_patch`, `edit_file`, `shell`, `diagnostics`, `git`, `todo`, `search_knowledge`, `get_document`, `list_knowledge_sources`, `create_plan_file`.
 
 Tool messages returned to the LLM are **JSON strings**. Failures include an `error` field; patch failures often add `error_kind` (`context_mismatch`, `format`, `hunk_count_mismatch`, `incomplete_hunk`, `invalid_hunk`, `empty_patch`, `patch_apply`), plus optional `path`, `line`, `hint`, and `partial` when a multi-file patch stops mid-batch. Successful `apply_patch` may include `warnings` when minor hunk headers were auto-corrected.
 
@@ -405,7 +405,7 @@ Tool messages returned to the LLM are **JSON strings**. Failures include an `err
 
 ### Running tool integration tests
 
-[`tests/run_tests.sh`](tests/run_tests.sh) / [`.bat`](tests/run_tests.bat) compile tool-driver tests, run **`tests/test_help_index`** against `help/index.json`, and when `lazbuild` is on `PATH`, run **`tests/test_app_database`**, **`tests/test_trace_replay`**, **`tests/test_trace_export`**, **`tests/test_execution_plans`**, **`tests/test_knowledge_ingest`**, **`tests/test_embeddings`**, **`tests/test_vector_math`**, **`tests/test_knowledge_search`**, **`tests/test_knowledge_backend`**, and **`tests/test_chat_sessions`** (SQLite: global schema v4, workspace schema v4 with chat tables, execution traces, execution plans, knowledge ingest, embeddings, hybrid FTS search, trace replay and scrubbed export, execution-plan repository and progress markdown, syntax schemes seed, chat round-trip).
+[`tests/run_tests.sh`](tests/run_tests.sh) / [`.bat`](tests/run_tests.bat) compile tool-driver tests, run **`tests/test_help_index`** against `help/index.json`, and when `lazbuild` is on `PATH`, run **`tests/test_app_database`**, **`tests/test_trace_replay`**, **`tests/test_trace_export`**, **`tests/test_execution_plans`**, **`tests/test_knowledge_ingest`**, **`tests/test_embeddings`**, **`tests/test_vector_math`**, **`tests/test_knowledge_search`**, **`tests/test_knowledge_backend`**, **`tests/test_knowledge_tools`**, and **`tests/test_chat_sessions`** (SQLite: global schema v4, workspace schema v4 with chat tables, execution traces, execution plans, knowledge ingest, embeddings, hybrid FTS search, trace replay and scrubbed export, execution-plan repository and progress markdown, syntax schemes seed, chat round-trip).
 
 ### Manual check: parallel chat sessions
 

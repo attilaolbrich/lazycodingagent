@@ -9,6 +9,12 @@ uses
 
 function CreateKnowledgeBackend: IKnowledgeBackend;
 function FormatExcerptsForPrompt(const AHits: TKnowledgeExcerpts): string;
+{ Untrusted evidence for the user turn only. Do not append this string
+  to the trusted system prompt. }
+function BuildKnowledgeEnrichment(const AWorkspaceId, AUserMessage: string;
+  out AChunkIds: string): string;
+function LimitExcerptsForPrompt(const AHits: TKnowledgeExcerpts;
+  out AChunkIds: string): string;
 
 implementation
 
@@ -28,6 +34,90 @@ type
 function CreateKnowledgeBackend: IKnowledgeBackend;
 begin
   Result := TLocalKnowledgeBackend.Create;
+end;
+
+function LimitExcerptsForPrompt(const AHits: TKnowledgeExcerpts;
+  out AChunkIds: string): string;
+var
+  I, BodyLen, N: Integer;
+  Included: TKnowledgeExcerpts;
+  Truncated: Boolean;
+begin
+  AChunkIds := '';
+  Result := '';
+  if Length(AHits) = 0 then
+    Exit;
+  SetLength(Included, 0);
+  BodyLen := 0;
+  Truncated := False;
+  for I := 0 to High(AHits) do begin
+    if Length(AHits[I].Hit.Excerpt) > 1500 then begin
+      Truncated := True;
+      Break;
+    end;
+    if BodyLen + Length(AHits[I].Hit.Excerpt) > 1500 then begin
+      Truncated := True;
+      Break;
+    end;
+    N := Length(Included);
+    SetLength(Included, N + 1);
+    Included[N] := AHits[I];
+    Inc(BodyLen, Length(AHits[I].Hit.Excerpt));
+  end;
+  if Length(Included) = 0 then begin
+    if Truncated then
+      Result := LineEnding + '[truncated knowledge]' + LineEnding;
+    Exit;
+  end;
+  for I := 0 to High(Included) do begin
+    if AChunkIds <> '' then
+      AChunkIds := AChunkIds + ',';
+    AChunkIds := AChunkIds + Included[I].Hit.ChunkId;
+  end;
+  Result := FormatExcerptsForPrompt(Included);
+  if Truncated then
+    Result := Result + LineEnding + '[truncated knowledge]' + LineEnding;
+end;
+
+function BuildKnowledgeEnrichment(const AWorkspaceId, AUserMessage: string;
+  out AChunkIds: string): string;
+var
+  Backend: IKnowledgeBackend;
+  Ids, Kinds, Uris: TStringList;
+  Query: string;
+  Hits: TKnowledgeExcerpts;
+  Err: string;
+begin
+  AChunkIds := '';
+  Result := '';
+  if (Trim(AUserMessage) = '') or (Trim(AWorkspaceId) = '') then
+    Exit;
+  Backend := CreateKnowledgeBackend;
+  Ids := TStringList.Create;
+  Kinds := TStringList.Create;
+  Uris := TStringList.Create;
+  try
+    try
+      Backend.ListSources(AWorkspaceId, Ids, Kinds, Uris);
+    except
+      Exit;
+    end;
+    if Ids.Count = 0 then
+      Exit;
+    Query := Copy(AUserMessage, 1, 500);
+    try
+      Backend.Search(AWorkspaceId, Query, 8, Hits, Err);
+    except
+      Exit;
+    end;
+    if Err <> '' then
+      Exit;
+    Result := LimitExcerptsForPrompt(Hits, AChunkIds);
+  finally
+    Ids.Free;
+    Kinds.Free;
+    Uris.Free;
+  end;
 end;
 
 function FormatExcerptsForPrompt(const AHits: TKnowledgeExcerpts): string;
