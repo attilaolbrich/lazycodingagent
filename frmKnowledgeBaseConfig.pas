@@ -452,7 +452,7 @@ begin
   pnlUrlBar.Visible := (TypeIdx = 2);
   edtUrl.Enabled := (TypeIdx = 2);
   seDepth.Enabled := (TypeIdx = 2);
-  if (TypeIdx = 0) or (TypeIdx = 1) then
+  if (TypeIdx = 0) or (TypeIdx = 1) or (TypeIdx = 3) then
     btnAddSource.Enabled := True
   else if TypeIdx = 2 then
     btnAddSource.Enabled := Trim(edtUrl.Text) <> ''
@@ -463,7 +463,8 @@ begin
   btnRemove.Enabled := Idx >= 0;
   if Idx >= 0 then
     btnReindex.Enabled := SameText(FSourceKinds[Idx], 'file') or
-      SameText(FSourceKinds[Idx], 'text') or SameText(FSourceKinds[Idx], 'url')
+      SameText(FSourceKinds[Idx], 'text') or SameText(FSourceKinds[Idx], 'url') or
+      SameText(FSourceKinds[Idx], 'pdf')
   else
     btnReindex.Enabled := False;
 end;
@@ -475,7 +476,7 @@ begin
   cboSourceType.Items.Add('Markdown or text file');
   cboSourceType.Items.Add('Pasted text');
   cboSourceType.Items.Add('Website URL');
-  cboSourceType.Items.Add('PDF document (later)');
+  cboSourceType.Items.Add('PDF document');
   cboSourceType.Items.Add('Confluence space (later)');
   cboSourceType.ItemIndex := 0;
   if HasWorkspace then begin
@@ -491,8 +492,8 @@ end;
 
 procedure TKnowledgeBaseConfigForm.cboSourceTypeChange(Sender: TObject);
 begin
-  if (cboSourceType.ItemIndex >= 3) and (cboSourceType.ItemIndex <= 4) then
-    lblLastError.Caption := 'PDF and Confluence ingest are not available yet.';
+  if cboSourceType.ItemIndex = 4 then
+    lblLastError.Caption := 'Confluence ingest is not available yet.';
   UpdateActionButtons;
 end;
 
@@ -544,6 +545,24 @@ begin
     Req.Depth := seDepth.Value;
     if Req.Depth < 0 then Req.Depth := 0;
     if Req.Depth > 2 then Req.Depth := 2;
+  end else if cboSourceType.ItemIndex = 3 then begin
+    Dlg := TOpenDialog.Create(nil);
+    try
+      Dlg.Filter := 'PDF (*.pdf)|*.pdf';
+      if not Dlg.Execute then
+        Exit;
+      FullPath := ExpandFileName(Dlg.FileName);
+      RootNorm := IncludeTrailingPathDelimiter(ExpandFileName(FWorkspaceRoot));
+      if (Length(FullPath) >= Length(RootNorm)) and
+         SameText(Copy(FullPath, 1, Length(RootNorm)), RootNorm) then
+        Loc := NormalizeLocator(ExtractRelativePath(RootNorm, FullPath))
+      else
+        Loc := NormalizeLocator(FullPath);
+      Req.Kind := 'pdf';
+      Req.Locator := Loc;
+    finally
+      Dlg.Free;
+    end;
   end else
     Exit;
   StartIndexWorker(False, Req, nil);
@@ -616,8 +635,14 @@ begin
     Req.Locator := Uri;
     Req.Depth := 0;
     StartIndexWorker(False, Req, nil);
+  end else if SameText(Kind, 'pdf') then begin
+    FillChar(Req, SizeOf(Req), 0);
+    Req.WorkspaceRoot := FWorkspaceRoot;
+    Req.Kind := 'pdf';
+    Req.Locator := Uri;
+    StartIndexWorker(False, Req, nil);
   end else
-    lblLastError.Caption := 'PDF and Confluence ingest are not available yet.';
+    lblLastError.Caption := 'Confluence ingest is not available yet.';
 end;
 
 procedure TKnowledgeBaseConfigForm.btnCancelClick(Sender: TObject);

@@ -68,6 +68,8 @@ if command -v lazbuild >/dev/null 2>&1; then
   "$ROOT/tests/test_knowledge_ingest"
   lazbuild "$ROOT/tests/test_url_safety.lpi"
   "$ROOT/tests/test_url_safety"
+  lazbuild "$ROOT/tests/test_pdf_ingest.lpi"
+  "$ROOT/tests/test_pdf_ingest"
   lazbuild "$ROOT/tests/test_embeddings.lpi"
   "$ROOT/tests/test_embeddings"
   lazbuild "$ROOT/tests/test_vector_math.lpi"

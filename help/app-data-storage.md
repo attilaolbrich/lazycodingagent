@@ -34,7 +34,7 @@ In **`workspaces/<workspaceId>/workspace.db`:**
 - Session preferences, including the last active session id
 - Per-session permission flags
 - Redacted execution traces for that workspace (prompts, tool calls, and assistant text already redacted before they are stored).
-- A local knowledge index (sources, documents, text chunks, and full-text search) when the workspace schema includes it. Local Markdown and plain-text files under the workspace, pasted text, and scoped `http`/`https` pages (via Workspace Knowledge Base) can be indexed into this database. Optional embeddings are numeric indexes stored as float32 blobs in the same database; the default offline provider does not use the network, and vectors are not encrypted.
+- A local knowledge index (sources, documents, text chunks, and full-text search) when the workspace schema includes it. Local Markdown and plain-text files under the workspace, pasted text, scoped `http`/`https` pages, and local PDFs with a text layer (via Workspace Knowledge Base) can be indexed into this database. Optional embeddings are numeric indexes stored as float32 blobs in the same database; the default offline provider does not use the network, and vectors are not encrypted.
 
 These stay on disk and are not stored in SQLite:
 

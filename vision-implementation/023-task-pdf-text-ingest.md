@@ -80,10 +80,10 @@ Help: PDF text-layer only, no OCR, size cap, unsupported files show an error. Re
 
 ## 11. Done when
 
-- [ ] Fixture PDF indexes `PdfHelloToken`.
-- [ ] Empty text layer errors and does not OCR.
-- [ ] No external process and no path escape.
-- [ ] Checkbox 023 checked, **NEXT** is task 024.
+- [x] Fixture PDF indexes `PdfHelloToken`.
+- [x] Empty text layer errors and does not OCR.
+- [x] No external process and no path escape.
+- [x] Checkbox 023 checked, **NEXT** is task 024.
 
 ## 12. Stop
 

@@ -15,7 +15,7 @@ function CreateKnowledgeIngest: IKnowledgeIngest;
 implementation
 
 uses
-  Classes, sha1, uAppDatabase;
+  Classes, sha1, uAppDatabase, uPdfText;
 
 {$IFDEF UNIX}
 const
@@ -40,6 +40,7 @@ end;
 
 const
   MAX_INGEST_BYTES = 2 * 1024 * 1024;
+  MAX_PDF_INGEST_BYTES = 10 * 1024 * 1024;
 
 var
   GNextJobNonce: QWord = 0;
@@ -60,12 +61,15 @@ type
       out AChunks: TKnowledgeChunkRows): Integer;
     function NormalizeLocator(const ALocator: string): string;
     function ValidateFileLocator(const ALocator: string): string;
+    function ValidatePdfLocator(const ALocator: string): string;
     function ResolveFilePath(const AWorkspaceRoot, ALocator: string;
       out AFullPath: string): Boolean;
 {$IFDEF UNIX}
     function RealPathUnderRoot(const AWorkspaceRoot, AFullPath: string): Boolean;
 {$ENDIF}
     function LoadFileText(const AWorkspaceRoot, ALocator: string;
+      out AText, AErr: string): Boolean;
+    function LoadPdfText(const AWorkspaceRoot, ALocator: string;
       out AText, AErr: string): Boolean;
     function LoadTextRequest(const AReq: TIngestRequest; out ASourceId, ADocId, ALoc,
       ATitle, ABody, AErr: string): Boolean;
@@ -217,6 +221,37 @@ begin
   Result := '';
 end;
 
+function TLocalKnowledgeIngest.ValidatePdfLocator(const ALocator: string): string;
+var
+  Norm, Part: string;
+  P: Integer;
+begin
+  Norm := NormalizeLocator(Trim(ALocator));
+  if Norm = '' then
+    Exit('Invalid path: (empty)');
+  if (Norm[1] = '/') or (Norm[1] = '\') then
+    Exit('Invalid path: ' + Norm);
+  if (Length(Norm) >= 2) and (Norm[2] = ':') then
+    Exit('Invalid path: ' + Norm);
+  if Pos('..', Norm) > 0 then
+    Exit('Invalid path: ' + Norm);
+  Part := Norm;
+  while Part <> '' do begin
+    P := Pos('/', Part);
+    if P = 0 then begin
+      if Part = '' then
+        Exit('Invalid path: ' + Norm);
+      Break;
+    end;
+    if (P = 1) or (Copy(Part, 1, P - 1) = '') or (Copy(Part, 1, P - 1) = '..') then
+      Exit('Invalid path: ' + Norm);
+    Delete(Part, 1, P);
+  end;
+  if not SameText(ExtractFileExt(Norm), '.pdf') then
+    Exit('Invalid path: ' + Norm);
+  Result := '';
+end;
+
 function TLocalKnowledgeIngest.ResolveFilePath(const AWorkspaceRoot, ALocator: string;
   out AFullPath: string): Boolean;
 var
@@ -296,6 +331,38 @@ begin
     FS.Free;
   end;
   Result := True;
+end;
+
+function TLocalKnowledgeIngest.LoadPdfText(const AWorkspaceRoot, ALocator: string;
+  out AText, AErr: string): Boolean;
+var
+  FullPath: string;
+  FS: TFileStream;
+  Sz: Int64;
+begin
+  Result := False;
+  AText := '';
+  AErr := ValidatePdfLocator(ALocator);
+  if AErr <> '' then Exit;
+  if not ResolveFilePath(AWorkspaceRoot, ALocator, FullPath) then begin
+    AErr := 'Invalid path: ' + NormalizeLocator(ALocator);
+    Exit;
+  end;
+  if not FileExists(FullPath) then begin
+    AErr := 'Invalid path: ' + NormalizeLocator(ALocator);
+    Exit;
+  end;
+  FS := TFileStream.Create(FullPath, fmOpenRead or fmShareDenyWrite);
+  try
+    Sz := FS.Size;
+    if Sz > MAX_PDF_INGEST_BYTES then begin
+      AErr := 'File exceeds 10 MiB: ' + NormalizeLocator(ALocator);
+      Exit;
+    end;
+  finally
+    FS.Free;
+  end;
+  Result := TryExtractPdfText(FullPath, AText, AErr);
 end;
 
 function TLocalKnowledgeIngest.LoadTextRequest(const AReq: TIngestRequest;
@@ -489,6 +556,18 @@ begin
       Title := AReq.Title
     else
       Title := Loc;
+  end else if AReq.Kind = 'pdf' then begin
+    Loc := NormalizeLocator(AReq.Locator);
+    if not LoadPdfText(AReq.WorkspaceRoot, AReq.Locator, Body, ErrMsg) then begin
+      SetJob(Store, JobId, 'error', ErrMsg, '', False);
+      Exit(JobId);
+    end;
+    SourceId := 'pdf:' + Loc;
+    DocId := 'doc_' + LowerCase(Copy(ContentHash(Loc), 6, MaxInt));
+    if Trim(AReq.Title) <> '' then
+      Title := AReq.Title
+    else
+      Title := Loc;
   end else if AReq.Kind = 'url' then begin
     StartUrl := Trim(AReq.Locator);
     Depth := AReq.Depth;
@@ -552,6 +631,8 @@ begin
     try
       if AReq.Kind = 'file' then
         Store.UpsertSource(SourceId, 'file', Loc, '{}')
+      else if AReq.Kind = 'pdf' then
+        Store.UpsertSource(SourceId, 'pdf', Loc, '{}')
       else
         Store.UpsertSource(SourceId, 'text', 'text', '{}');
       if not PersistDocument(Store, JobId, SourceId, DocId, Loc, Title, Body, ErrMsg) then begin
