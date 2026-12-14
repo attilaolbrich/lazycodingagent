@@ -149,6 +149,7 @@ type
     mnuFileRemoveWorkspace: TMenuItem;
     mnuFileSave: TMenuItem;
     mnuFileSaveFile: TMenuItem;
+    mnuFileExportTrace: TMenuItem;
     mnuFileSep1: TMenuItem;
     mnuFileExit: TMenuItem;
     mnuView: TMenuItem;
@@ -205,6 +206,7 @@ type
     procedure MnuFileRemoveWorkspaceClick(Sender: TObject);
     procedure MnuFileSaveClick(Sender: TObject);
     procedure MnuFileSaveFileClick(Sender: TObject);
+    procedure MnuFileExportTraceClick(Sender: TObject);
     procedure MnuFileExitClick(Sender: TObject);
     procedure MnuViewSyntaxSchemesClick(Sender: TObject);
     procedure MnuAgentClearHistoryClick(Sender: TObject);
@@ -443,7 +445,7 @@ uses
   frmMultiAgentWorkspace, frmExecutionPlansConfig, frmKnowledgeBaseConfig, frmTheBrainConfig,
   uBrowserPermissions, frmBrowserConfirm,
   frmOpenMarkdown, frmHelp, frmPlanBuildConfirm, frmMcpPlugins,   uGlobalConfigBootstrap, uAppDatabase, uRepositoryInterfaces,
-  uTraceReplay, uLlmToolCalling
+  uTraceReplay, uTraceExport, uLlmToolCalling, LazUTF8
   {$IFDEF WINDOWS}, Windows{$ENDIF};
 
 function ToolCallingCapsFromState(const AState: TWorkspaceState): TLlmToolCallingCapabilities;
@@ -3203,6 +3205,50 @@ procedure TLazyCodingAgentForm.MnuFileSaveFileClick(Sender: TObject);
 begin
   if not SaveActiveEditorFile then
     LcaShowMessage('No file editor tab is active.', FState.Theme);
+end;
+
+procedure TLazyCodingAgentForm.MnuFileExportTraceClick(Sender: TObject);
+var
+  Repo: IExecutionTraceRepository;
+  TraceId, Markdown, Err: string;
+  Dlg: TSaveDialog;
+  SL: TStringList;
+begin
+  if not FState.HasActiveWorkspace or (FCurrentSessionId = '') then begin
+    LcaShowMessage('Trace not found', FState.Theme);
+    Exit;
+  end;
+  EnsureActiveHub;
+  Repo := TAppDatabase.ExecutionTraces(FState.ActiveWorkspaceId);
+  TraceId := Repo.LatestTraceId(FCurrentSessionId);
+  if TraceId = '' then begin
+    LcaShowMessage('Trace not found', FState.Theme);
+    Exit;
+  end;
+  if not ExportTraceMarkdown(Repo, TraceId, Markdown, Err) then begin
+    if Err = '' then
+      Err := 'Trace not found';
+    LcaShowMessage(Err, FState.Theme);
+    Exit;
+  end;
+  Dlg := TSaveDialog.Create(nil);
+  try
+    Dlg.InitialDir := GetUserDir;
+    Dlg.FileName := 'execution-trace.md';
+    Dlg.Filter := 'Markdown (*.md)|*.md|All files|*';
+    Dlg.Options := Dlg.Options + [ofOverwritePrompt];
+    if not Dlg.Execute then
+      Exit;
+    SL := TStringList.Create;
+    try
+      SL.Text := Markdown;
+      SL.SaveToFile(Dlg.FileName, TEncoding.UTF8);
+    finally
+      SL.Free;
+    end;
+  finally
+    Dlg.Free;
+  end;
 end;
 
 end.

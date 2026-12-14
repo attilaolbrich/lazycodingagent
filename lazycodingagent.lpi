@@ -484,6 +484,10 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="uTraceExport.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="uChatContextManager.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

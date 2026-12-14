@@ -65,6 +65,8 @@ With **Learn mode** enabled in Settings, sending a prompt switches to **Tools & 
 
 **Workspace → Replay last saved trace** reloads the latest saved execution trace for the **current chat session** into **Tools & Logs** and **Execution Detail**, including after you restart the app. Replay only redisplays stored rows. It does not call the model and does not run tools again.
 
+**File → Export execution trace…** writes the current session’s latest saved trace to a Markdown file you choose. The file is scrubbed for sharing (stored secrets that match the export rules are replaced). It is not a full forensic copy, and the database row is left unchanged. Replay and export do not call the model or run tools.
+
 ## LLM tool calling (Settings → Agent)
 
 | Setting | Default | Purpose |

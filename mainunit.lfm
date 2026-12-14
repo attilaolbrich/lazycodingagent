@@ -1526,6 +1526,10 @@ object LazyCodingAgentForm: TLazyCodingAgentForm
         ShortCut = 16467
         OnClick = MnuFileSaveFileClick
       end
+      object mnuFileExportTrace: TMenuItem
+        Caption = 'Export &execution trace...'
+        OnClick = MnuFileExportTraceClick
+      end
       object mnuFileSep1: TMenuItem
         Caption = '-'
       end

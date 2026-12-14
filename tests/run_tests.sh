@@ -60,6 +60,8 @@ if command -v lazbuild >/dev/null 2>&1; then
   "$ROOT/tests/test_chat_sessions"
   lazbuild "$ROOT/tests/test_trace_replay.lpi"
   "$ROOT/tests/test_trace_replay"
+  lazbuild "$ROOT/tests/test_trace_export.lpi"
+  "$ROOT/tests/test_trace_export"
 fi
 "$TEST_OUTPUT/test_agent_rules" "$TEST_OUTPUT/rules-fixture"
 "$TEST_OUTPUT/test_web_fetch" "$ROOT/tests/fixtures/web_fetch/sample.html"
