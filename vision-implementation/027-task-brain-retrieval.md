@@ -90,12 +90,12 @@ Update the Brain paragraphs in [`help/how-the-agent-works.md`](../help/how-the-a
 
 ## 11. Done when
 
-- [ ] Only approved, non-superseded rows are formatted.
-- [ ] System prompt string does not contain the memory body.
-- [ ] Reviewer still cannot `write_file` after a hostile memory.
-- [ ] Disabled setting yields an empty block.
-- [ ] Help matches this behavior.
-- [ ] Checkbox 027 checked, **NEXT** is task 028.
+- [x] Only approved, non-superseded rows are formatted.
+- [x] System prompt string does not contain the memory body.
+- [x] Reviewer still cannot `write_file` after a hostile memory.
+- [x] Disabled setting yields an empty block.
+- [x] Help matches this behavior.
+- [x] Checkbox 027 checked, **NEXT** is task 028.
 
 ## 12. Stop
 

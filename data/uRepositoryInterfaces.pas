@@ -342,6 +342,7 @@ type
     procedure ListByStatus(const AStatus: string; out ARows: TBrainMemories);
     function SetStatus(const AId, AStatus: string; out AError: string): Boolean;
     function UpdateBody(const AId, ABody: string; out AError: string): Boolean;
+    function Supersede(const AOldId, ANewId: string; out AError: string): Boolean;
     procedure Delete(const AId: string);
     function ContainsId(const AId: string): Boolean;
   end;
@@ -353,6 +354,7 @@ type
     procedure List(const AWorkspaceId, AScope, AStatus: string; out ARows: TBrainMemories);
     function SetStatus(const AWorkspaceId, AId, AStatus: string; out AError: string): Boolean;
     function UpdateBody(const AWorkspaceId, AId, ABody: string; out AError: string): Boolean;
+    function Supersede(const AWorkspaceId, AOldId, ANewId: string; out AError: string): Boolean;
     procedure Delete(const AWorkspaceId, AId: string);
   end;
 

@@ -212,7 +212,8 @@ implementation
 
 uses
   Forms, uAgentRunThread, uAgentToolBase, uChatImageStore, uLlmMessageRepair,
-  uAgentUiSyncJobs, uKnowledgeBackend, uAppDatabase, uAgentRoles, uBrainExtract;
+  uAgentUiSyncJobs, uKnowledgeBackend, uAppDatabase, uAgentRoles, uBrainExtract,
+  uBrainBackend;
 
 function TruncationHintForFinishReason(const AReason: string): string;
 begin
@@ -1113,7 +1114,8 @@ var
   UserLogText: string;
   AttIdx: Integer;
   LlmRecoveryStage: Integer;
-  Enrich, ChunkIds: string;
+  Enrich, ChunkIds, MemBlock: string;
+  MemIds: TBrainPromptIdArray;
 begin
   FInWorkerRun := True;
   FSyncRunStep := 0;
@@ -1137,8 +1139,15 @@ begin
 
     UserMsg := StringToChatRole('user');
     UserMsg.Content := AUserPrompt;
-    { Retrieved excerpts are untrusted. They belong on the user turn.
-      Do not copy this block into BuildSystemPrompt. }
+    { Brain memories and knowledge excerpts are untrusted. They belong on the user turn.
+      Do not copy these blocks into BuildSystemPrompt. }
+    SetLength(MemIds, 0);
+    MemBlock := SelectMemoriesForPrompt(CreateBrainBackend, FContext.WorkspaceId, 1200, MemIds);
+    if MemBlock <> '' then begin
+      if UserMsg.Content <> '' then
+        UserMsg.Content := UserMsg.Content + LineEnding + LineEnding;
+      UserMsg.Content := UserMsg.Content + MemBlock;
+    end;
     ChunkIds := '';
     Enrich := BuildKnowledgeEnrichment(FContext.WorkspaceId, AUserPrompt, ChunkIds);
     if Enrich <> '' then begin
@@ -1168,6 +1177,11 @@ begin
         if UserLogText <> '' then
           UserLogText := UserLogText + LineEnding;
         UserLogText := UserLogText + FormatAttachmentsSummary(AAttachments);
+      end;
+      if Length(MemIds) > 0 then begin
+        if UserLogText <> '' then
+          UserLogText := UserLogText + LineEnding;
+        UserLogText := UserLogText + BrainTraceNote(MemIds);
       end;
       if ChunkIds <> '' then
         UserLogText := UserLogText + LineEnding + 'knowledge_chunks: ' + ChunkIds;

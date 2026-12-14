@@ -9,13 +9,13 @@
     "id": "workspace-layout",
     "title": "Workspace layout and panels",
     "file": "workspace-layout.md",
-    "keywords": ["navigation", "layout", "page control", "terminal", "utility", "splitter", "theme", "painted", "scrollbar", "native", "tool error", "tool-errors.log", "roadmap", "future", "multi-agent", "role", "knowledge base", "reindex", "url", "depth", "pdf", "confluence", "execution plans", "tracker", "brain", "remember", "candidate", "coming soon", "workspace menu", "setup dialog", "project rules", "tasks and plans", "editor", "markdown", "html preview", "detach", "floating panel", "execution detail", "json", "remove workspace", "workspaces list", "workflow", "run next", "approve", "plan revision", "trace"]
+    "keywords": ["navigation", "layout", "page control", "terminal", "utility", "splitter", "theme", "painted", "scrollbar", "native", "tool error", "tool-errors.log", "roadmap", "future", "multi-agent", "role", "knowledge base", "reindex", "url", "depth", "pdf", "confluence", "execution plans", "tracker", "brain", "remember", "candidate", "approved memory", "supersede", "coming soon", "workspace menu", "setup dialog", "project rules", "tasks and plans", "editor", "markdown", "html preview", "detach", "floating panel", "execution detail", "json", "remove workspace", "workspaces list", "workflow", "run next", "approve", "plan revision", "trace"]
   },
   {
     "id": "chat-and-modes",
     "title": "Chat, sessions, and modes",
     "file": "chat-and-modes.md",
-    "keywords": ["session", "new session", "archive", "delete session", "permanently delete", "right-click", "ask", "plan", "agent", "model", "dropdown", "menu", "debugging", "learn mode", "tools and logs", "execution detail", "follow", "tab strip", "+", "calling", "activity", "step limit", "max steps", "max output tokens", "truncation", "summarize", "context window", "image", "screenshot", "vision", "attach", "attachment", "sandbox", "outside", "working directory", "allow modify", "base url", "base api endpoint", "provider", "nous research", "openrouter", "endpoint", "timeout", "http timeout", "connect timeout", "retry", "retries", "export execution trace", "plan revision"]
+    "keywords": ["session", "new session", "archive", "delete session", "permanently delete", "right-click", "ask", "plan", "agent", "model", "dropdown", "menu", "debugging", "learn mode", "tools and logs", "execution detail", "follow", "tab strip", "+", "calling", "activity", "step limit", "max steps", "max output tokens", "truncation", "summarize", "context window", "image", "screenshot", "vision", "attach", "attachment", "sandbox", "outside", "working directory", "allow modify", "base url", "base api endpoint", "provider", "nous research", "openrouter", "endpoint", "timeout", "http timeout", "connect timeout", "retry", "retries", "export execution trace", "plan revision", "brain_memories", "approved memory", "supersede"]
   },
   {
     "id": "project-rules",
@@ -27,7 +27,7 @@
     "id": "how-the-agent-works",
     "title": "How the agent works",
     "file": "how-the-agent-works.md",
-    "keywords": ["react", "llm", "loop", "system prompt", "tools", "role", "allow-list", "handoff", "workflow artifact", "workflow", "execution plans", "approve", "run next", "reviewer", "verdict", "plan revision", "educational", "tool error", "debugger", "execution log", "step limit", "max steps", "calling", "follow", "summarize", "context", "truncation", "max tokens", "sandbox", "outside workspace", "path", "project rules", "language", "workspace stack", "replay", "execution trace", "export", "redact", "untrusted", "knowledge excerpt", "search_knowledge", "knowledge", "brain", "remember", "candidate"]
+    "keywords": ["react", "llm", "loop", "system prompt", "tools", "role", "allow-list", "handoff", "workflow artifact", "workflow", "execution plans", "approve", "run next", "reviewer", "verdict", "plan revision", "educational", "tool error", "debugger", "execution log", "step limit", "max steps", "calling", "follow", "summarize", "context", "truncation", "max tokens", "sandbox", "outside workspace", "path", "project rules", "language", "workspace stack", "replay", "execution trace", "export", "redact", "untrusted", "knowledge excerpt", "search_knowledge", "knowledge", "brain", "remember", "candidate", "approved memory", "supersede"]
   },
   {
     "id": "tools-reference",

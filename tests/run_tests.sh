@@ -76,6 +76,8 @@ if command -v lazbuild >/dev/null 2>&1; then
   "$ROOT/tests/test_brain_schema"
   lazbuild "$ROOT/tests/test_brain_candidates.lpi"
   "$ROOT/tests/test_brain_candidates"
+  lazbuild "$ROOT/tests/test_brain_retrieval.lpi"
+  "$ROOT/tests/test_brain_retrieval"
   lazbuild "$ROOT/tests/test_embeddings.lpi"
   "$ROOT/tests/test_embeddings"
   lazbuild "$ROOT/tests/test_vector_math.lpi"

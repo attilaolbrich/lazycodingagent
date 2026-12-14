@@ -76,6 +76,8 @@ With debugging off, you still get a readable run in chat:
 
 Open **Tools & Logs** and **Execution Detail** yourself anytime to inspect a run. Click an older log row to **pin** the inspector on that step; click the **latest** row to follow the live trace again.
 
+When The Brain is enabled for the workspace, a user step in the execution log can include a line `brain_memories: id1,id2` listing approved memory ids that were attached to that turn (secret-like candidate text is never stored as a memory body).
+
 **File → Export execution trace…** includes **role**, **stage**, and **plan revision** on each exported step when those fields were stored (for example from Execution Plans **Run next**). The export is still scrubbed for sharing; secrets matching the export rules are replaced.
 
 ## Learn mode

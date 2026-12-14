@@ -24,6 +24,7 @@ type
     procedure ListByStatus(const AStatus: string; out ARows: TBrainMemories);
     function SetStatus(const AId, AStatus: string; out AError: string): Boolean;
     function UpdateBody(const AId, ABody: string; out AError: string): Boolean;
+    function Supersede(const AOldId, ANewId: string; out AError: string): Boolean;
     procedure Delete(const AId: string);
     function ContainsId(const AId: string): Boolean;
   end;
@@ -260,6 +261,88 @@ begin
     Result := True;
   finally
     sqlite3_finalize(Stmt);
+  end;
+end;
+
+function TSqliteBrainRepository.Supersede(const AOldId, ANewId: string;
+  out AError: string): Boolean;
+var
+  Err: PAnsiChar;
+  Stmt: PSqlite3Stmt;
+  Ts: string;
+  Committed: Boolean;
+begin
+  Result := False;
+  AError := '';
+  Committed := False;
+  if (Trim(AOldId) = '') or (Trim(ANewId) = '') then begin
+    AError := 'missing id';
+    Exit;
+  end;
+  if SameText(AOldId, ANewId) then begin
+    AError := 'ids must differ';
+    Exit;
+  end;
+  if not ContainsId(AOldId) then begin
+    AError := 'old memory not found';
+    Exit;
+  end;
+  if not ContainsId(ANewId) then begin
+    AError := 'new memory not found';
+    Exit;
+  end;
+  Err := nil;
+  try
+    SqliteCheck(sqlite3_exec(FDb, 'BEGIN IMMEDIATE;', nil, nil, @Err), FDb, 'brain supersede begin');
+    if Err <> nil then sqlite3_free(Err);
+    Err := nil;
+    Ts := IsoTimestampNow;
+    SqliteCheck(sqlite3_prepare_v2(FDb,
+      'UPDATE brain_memories SET status=?1, updated_at=?2 WHERE id=?3',
+      -1, @Stmt, nil), FDb, 'brain supersede old');
+    try
+      SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString('superseded')), -1,
+        SQLITE_TRANSIENT), FDb, 'bind status');
+      SqliteCheck(sqlite3_bind_text(Stmt, 2, PAnsiChar(AnsiString(Ts)), -1, SQLITE_TRANSIENT),
+        FDb, 'bind updated');
+      SqliteCheck(sqlite3_bind_text(Stmt, 3, PAnsiChar(AnsiString(AOldId)), -1,
+        SQLITE_TRANSIENT), FDb, 'bind id');
+      SqliteStepDone(sqlite3_step(Stmt), FDb, 'brain supersede old');
+    finally
+      sqlite3_finalize(Stmt);
+    end;
+    SqliteCheck(sqlite3_prepare_v2(FDb,
+      'UPDATE brain_memories SET supersedes_id=?1, updated_at=?2 WHERE id=?3',
+      -1, @Stmt, nil), FDb, 'brain supersede new');
+    try
+      SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(AOldId)), -1,
+        SQLITE_TRANSIENT), FDb, 'bind supersedes');
+      SqliteCheck(sqlite3_bind_text(Stmt, 2, PAnsiChar(AnsiString(Ts)), -1, SQLITE_TRANSIENT),
+        FDb, 'bind updated');
+      SqliteCheck(sqlite3_bind_text(Stmt, 3, PAnsiChar(AnsiString(ANewId)), -1,
+        SQLITE_TRANSIENT), FDb, 'bind id');
+      SqliteStepDone(sqlite3_step(Stmt), FDb, 'brain supersede new');
+    finally
+      sqlite3_finalize(Stmt);
+    end;
+    Err := nil;
+    SqliteCheck(sqlite3_exec(FDb, 'COMMIT;', nil, nil, @Err), FDb, 'brain supersede commit');
+    if Err <> nil then sqlite3_free(Err);
+    Committed := True;
+    Result := True;
+  except
+    on E: Exception do begin
+      Err := nil;
+      sqlite3_exec(FDb, 'ROLLBACK;', nil, nil, @Err);
+      if Err <> nil then sqlite3_free(Err);
+      AError := E.Message;
+      Result := False;
+    end;
+  end;
+  if (not Result) and (not Committed) then begin
+    Err := nil;
+    sqlite3_exec(FDb, 'ROLLBACK;', nil, nil, @Err);
+    if Err <> nil then sqlite3_free(Err);
   end;
 end;
 

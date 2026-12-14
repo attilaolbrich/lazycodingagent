@@ -15,6 +15,7 @@ type
     procedure List(const AWorkspaceId, AScope, AStatus: string; out ARows: TBrainMemories);
     function SetStatus(const AWorkspaceId, AId, AStatus: string; out AError: string): Boolean;
     function UpdateBody(const AWorkspaceId, AId, ABody: string; out AError: string): Boolean;
+    function Supersede(const AWorkspaceId, AOldId, ANewId: string; out AError: string): Boolean;
     procedure Delete(const AWorkspaceId, AId: string);
   end;
 
@@ -44,6 +45,13 @@ function TFakeBrainBackend.UpdateBody(const AWorkspaceId, AId, ABody: string;
   out AError: string): Boolean;
 begin
   Result := True;
+  AError := '';
+end;
+
+function TFakeBrainBackend.Supersede(const AWorkspaceId, AOldId, ANewId: string;
+  out AError: string): Boolean;
+begin
+  Result := False;
   AError := '';
 end;
 
