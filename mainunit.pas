@@ -2622,7 +2622,7 @@ end;
 procedure TLazyCodingAgentForm.MnuWorkspaceExecutionPlansClick(Sender: TObject);
 begin
   TExecutionPlansConfigForm.Execute(Self, FState.Theme, FState.ActiveWorkspaceId,
-    FState.WorkspaceName, FState.WorkspaceRoot, @OpenPlanEvidence);
+    FState.WorkspaceName, FState.WorkspaceRoot, @OpenPlanEvidence, ActiveAgent);
 end;
 
 procedure TLazyCodingAgentForm.MnuWorkspaceKnowledgeBaseClick(Sender: TObject);

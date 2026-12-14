@@ -7,7 +7,8 @@ interface
 uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls,
   LcaPaintButton, uAppTypes, LcaTheme, uFutureFeatureFormCommon, uAppDatabase,
-  uRepositoryInterfaces, uExecutionPlanMarkdown;
+  uRepositoryInterfaces, uExecutionPlanMarkdown, uWorkflowOrchestrator, uWorkflowRuntime,
+  uAgentEngine;
 
 type
   TOpenPlanEvidenceEvent = procedure(const ATraceId: string) of object;
@@ -26,6 +27,7 @@ type
     btnOpenTracker: TLcaPaintButton;
     btnRefresh: TLcaPaintButton;
     btnApprove: TLcaPaintButton;
+    btnRunNext: TLcaPaintButton;
     memRoadmap: TMemo;
     pnlBottom: TPanel;
     btnClose: TLcaPaintButton;
@@ -38,6 +40,7 @@ type
     procedure btnNewPlanClick(Sender: TObject);
     procedure btnRefreshClick(Sender: TObject);
     procedure btnApproveClick(Sender: TObject);
+    procedure btnRunNextClick(Sender: TObject);
     procedure btnOpenEvidenceClick(Sender: TObject);
   private
     FTheme: TThemeKind;
@@ -47,7 +50,9 @@ type
     FOpenEvidence: TOpenPlanEvidenceEvent;
     FPlanIds: TStringList;
     FPlanRepo: IExecutionPlanRepository;
+    FEngine: TAgentEngine;
     FTasks: TExecutionTaskRows;
+    function IsWorkflowStatusWord(const S: string): Boolean;
     procedure ApplyTheme(ATheme: TThemeKind);
     function HasWorkspace: Boolean;
     procedure SetNoWorkspaceState;
@@ -62,7 +67,7 @@ type
   public
     class function Execute(AOwner: TComponent; ATheme: TThemeKind;
       const AWorkspaceId, AWorkspaceName, AWorkspaceRoot: string;
-      AOpenEvidence: TOpenPlanEvidenceEvent): Boolean;
+      AOpenEvidence: TOpenPlanEvidenceEvent; AEngine: TAgentEngine): Boolean;
   end;
 
 implementation
@@ -71,7 +76,7 @@ implementation
 
 class function TExecutionPlansConfigForm.Execute(AOwner: TComponent; ATheme: TThemeKind;
   const AWorkspaceId, AWorkspaceName, AWorkspaceRoot: string;
-  AOpenEvidence: TOpenPlanEvidenceEvent): Boolean;
+  AOpenEvidence: TOpenPlanEvidenceEvent; AEngine: TAgentEngine): Boolean;
 var
   Dlg: TExecutionPlansConfigForm;
 begin
@@ -82,6 +87,7 @@ begin
     Dlg.FWorkspaceName := AWorkspaceName;
     Dlg.FWorkspaceRoot := AWorkspaceRoot;
     Dlg.FOpenEvidence := AOpenEvidence;
+    Dlg.FEngine := AEngine;
     Dlg.ApplyTheme(ATheme);
     Dlg.ShowModal;
     Result := True;
@@ -111,7 +117,14 @@ begin
   btnNewPlan.Enabled := False;
   btnRefresh.Enabled := False;
   btnApprove.Enabled := False;
+  btnRunNext.Enabled := False;
   btnOpenTracker.Enabled := False;
+end;
+
+function TExecutionPlansConfigForm.IsWorkflowStatusWord(const S: string): Boolean;
+begin
+  Result := (S = 'planned') or (S = 'awaiting approval') or (S = 'implemented') or
+    (S = 'reviewed') or (S = 'accepted') or (S = 'blocked') or (S = 'idle');
 end;
 
 procedure TExecutionPlansConfigForm.ApplyTheme(ATheme: TThemeKind);
@@ -198,6 +211,7 @@ begin
   if (Idx < 0) or (Idx > High(FTasks)) then begin
     lblBlocker.Caption := '';
     btnApprove.Enabled := False;
+    btnRunNext.Enabled := False;
     btnOpenTracker.Enabled := False;
     Exit;
   end;
@@ -205,6 +219,8 @@ begin
   CanApprove := (FTasks[Idx].ApprovalStatus = 'none') or
                 (FTasks[Idx].ApprovalStatus = 'pending');
   btnApprove.Enabled := CanApprove and HasWorkspace;
+  btnRunNext.Enabled := HasWorkspace and (FTasks[Idx].Status = 'pending') and
+    Assigned(FEngine);
   btnOpenTracker.Enabled := HasWorkspace;
 end;
 
@@ -307,6 +323,7 @@ procedure TExecutionPlansConfigForm.btnApproveClick(Sender: TObject);
 var
   Idx: Integer;
   PlanId: string;
+  Orch: TWorkflowOrchestrator;
 begin
   if not HasWorkspace or not Assigned(FPlanRepo) then Exit;
   PlanId := SelectedPlanId;
@@ -315,8 +332,41 @@ begin
   if not ((FTasks[Idx].ApprovalStatus = 'none') or
           (FTasks[Idx].ApprovalStatus = 'pending')) then
     Exit;
-  FPlanRepo.SetApproval(PlanId, FTasks[Idx].TaskId, 'approved');
+  Orch := TWorkflowOrchestrator.Create(FPlanRepo, nil, nil, nil, nil);
+  try
+    Orch.ApprovePlan(PlanId, FTasks[Idx].TaskId);
+  finally
+    Orch.Free;
+  end;
   ReloadTasks;
+end;
+
+procedure TExecutionPlansConfigForm.btnRunNextClick(Sender: TObject);
+var
+  Idx: Integer;
+  PlanId, Status: string;
+  Orch: TWorkflowOrchestrator;
+  Model: IWorkflowModel;
+  Runner: IRoleToolRunner;
+begin
+  if not HasWorkspace or not Assigned(FPlanRepo) or not Assigned(FEngine) then Exit;
+  PlanId := SelectedPlanId;
+  Idx := SelectedTaskIndex;
+  if (PlanId = '') or (Idx < 0) or (Idx > High(FTasks)) then Exit;
+  if FTasks[Idx].Status <> 'pending' then Exit;
+  Model := TEngineWorkflowModel.Create(FEngine);
+  Runner := TEngineRoleToolRunner.Create(FEngine, FWorkspaceId);
+  Orch := TWorkflowOrchestrator.Create(FPlanRepo, TAppDatabase.AgentRoles(FWorkspaceId),
+    TAppDatabase.WorkflowArtifacts(FWorkspaceId), Model, Runner);
+  try
+    Orch.Start(PlanId, FTasks[Idx].TaskId, FTasks[Idx].Title);
+    Status := Orch.RunNext;
+    ReloadTasks;
+    if not IsWorkflowStatusWord(Status) then
+      lblBlocker.Caption := Status;
+  finally
+    Orch.Free;
+  end;
 end;
 
 procedure TExecutionPlansConfigForm.btnOpenEvidenceClick(Sender: TObject);

@@ -95,12 +95,12 @@ README: short paragraph. Do not claim parallel agents.
 
 ## 11. Done when
 
-- [ ] Coder does not run before approval.
-- [ ] Fourth repair does not run (coder call count stays 4).
-- [ ] Reviewer `write_file` is not executed.
-- [ ] Complete happens only on reviewer accept.
-- [ ] Help describes the real button.
-- [ ] Checkbox 020 checked, **NEXT** is task 021.
+- [x] Coder does not run before approval.
+- [x] Fourth repair does not run (coder call count stays 4).
+- [x] Reviewer `write_file` is not executed.
+- [x] Complete happens only on reviewer accept.
+- [x] Help describes the real button.
+- [x] Checkbox 020 checked, **NEXT** is task 021.
 
 ## 12. Stop
 

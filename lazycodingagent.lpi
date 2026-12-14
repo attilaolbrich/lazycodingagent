@@ -704,6 +704,14 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="uWorkflowOrchestrator.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="uWorkflowRuntime.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="uKnowledgeIngest.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

@@ -158,6 +158,7 @@ type
 
     function ExecuteToolDirect(const AName, AArgumentsJson: string;
       AMode: TWorkspaceMode; const ARoleId: string = ''): TToolExecutionResult;
+    function CompleteWorkflowTurn(const ARoleId, AHandoff, AUserGoal: string): string;
 
     procedure DeliverToolCallToUI(const AName, AArgs: string);
     procedure DeliverToolResultToUI(const AName, AArgs: string; const AResult: TToolExecutionResult);
@@ -665,6 +666,32 @@ begin
     Result := FMcp.ExecuteTool(AName, AArgumentsJson)
   else
     Result := FTools.ExecuteTool(AName, AArgumentsJson, AMode);
+end;
+
+function TAgentEngine.CompleteWorkflowTurn(const ARoleId, AHandoff, AUserGoal: string): string;
+var
+  Msgs: array of TChatMessage;
+  SysMsg, UserMsg: TChatMessage;
+  Resp: TLlmResponse;
+  ToolDefs: array of TToolDef;
+begin
+  if IsRunActive then
+    Exit('Agent run in progress');
+  SysMsg := StringToChatRole('system');
+  SysMsg.Content := 'You are ' + Trim(ARoleId) + '.';
+  UserMsg := StringToChatRole('user');
+  UserMsg.Content := Trim(AUserGoal);
+  if Trim(AHandoff) <> '' then
+    UserMsg.Content := UserMsg.Content + sLineBreak + sLineBreak + AHandoff;
+  SetLength(Msgs, 2);
+  Msgs[0] := SysMsg;
+  Msgs[1] := UserMsg;
+  SetLength(ToolDefs, 0);
+  Resp := FClient.SendChatCompletion(Msgs, ToolDefs);
+  if not Resp.Success then
+    Result := Resp.ErrorMessage
+  else
+    Result := Resp.Content;
 end;
 
 procedure TAgentEngine.ClearConversation;

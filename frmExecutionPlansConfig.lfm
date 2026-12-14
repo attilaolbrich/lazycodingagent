@@ -131,6 +131,16 @@ object ExecutionPlansConfigForm: TExecutionPlansConfigForm
       OnClick = btnApproveClick
       TabOrder = 4
     end
+    object btnRunNext: TLcaPaintButton
+      Cursor = crHandPoint
+      Left = 468
+      Height = 28
+      Top = 32
+      Width = 108
+      Caption = 'Run next'
+      OnClick = btnRunNextClick
+      TabOrder = 5
+    end
   end
   object memRoadmap: TMemo
     Left = 20
