@@ -310,6 +310,26 @@ type
     procedure ListSources(const AWorkspaceId: string; out AIds, AKinds, AUris: TStringList);
   end;
 
+  TAgentRoleRow = record
+    Id: string;
+    Name: string;
+    Instructions: string;
+    ModelId: string;
+    ToolsJson: string;
+    AllowWrite: Boolean;
+    MaxSteps: Integer;
+    MaxRetries: Integer;
+  end;
+  TAgentRoleRows = array of TAgentRoleRow;
+
+  IAgentRoleRepository = interface
+    ['{E8B123D5-7049-42CC-F186-A2D4E59367B8}']
+    procedure Upsert(const ARole: TAgentRoleRow);
+    function Find(const AId: string; out ARole: TAgentRoleRow): Boolean;
+    procedure ListRoles(out ARoles: TAgentRoleRows);
+    function ToolAllowed(const ARoleId, AToolName: string): Boolean;
+  end;
+
 implementation
 
 end.

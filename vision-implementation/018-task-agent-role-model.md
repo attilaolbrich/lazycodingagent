@@ -119,10 +119,10 @@ lazbuild tests/test_agent_roles.lpi && tests/test_agent_roles
 
 ## 11. Done when
 
-- [ ] Reviewer cannot authorize `write_file` even if the JSON lists it and `allow_write` is 0.
-- [ ] Empty allow-list denies every tool.
-- [ ] Normal chat with empty role id still runs tools (existing tool tests, or a direct note that `TryAuthorizeTool` is not called when role id is empty — add a test that the engine helper returns true immediately when role id is `''` without reading the database).
-- [ ] Checkbox 018 checked, **NEXT** is task 019.
+- [x] Reviewer cannot authorize `write_file` even if the JSON lists it and `allow_write` is 0.
+- [x] Empty allow-list denies every tool.
+- [x] Normal chat with empty role id still runs tools (existing tool tests, or a direct note that `TryAuthorizeTool` is not called when role id is empty — add a test that the engine helper returns true immediately when role id is `''` without reading the database).
+- [x] Checkbox 018 checked, **NEXT** is task 019.
 
 ## 12. Stop
 

@@ -93,6 +93,15 @@ type
     FCachedRulesText: string;
     FMcp: TMcpSessionManager;
 
+    FActiveRoleId: string;
+    FCachedRoleId: string;
+    FCachedRole: TAgentRoleRow;
+    FCachedRoleValid: Boolean;
+
+    procedure InvalidateRoleCache;
+    function CheckRolePermitsTool(const ARoleId, AToolName: string): Boolean;
+    procedure SetActiveRoleId(const AValue: string);
+
     function McpCancelCheck: Boolean;
 
     function TryCompactConversationHistory(out ANote: string): Boolean;
@@ -148,7 +157,7 @@ type
     procedure RunThreadFinished;
 
     function ExecuteToolDirect(const AName, AArgumentsJson: string;
-      AMode: TWorkspaceMode): TToolExecutionResult;
+      AMode: TWorkspaceMode; const ARoleId: string = ''): TToolExecutionResult;
 
     procedure DeliverToolCallToUI(const AName, AArgs: string);
     procedure DeliverToolResultToUI(const AName, AArgs: string; const AResult: TToolExecutionResult);
@@ -170,6 +179,7 @@ type
     property ToolCallingCapabilities: TLlmToolCallingCapabilities read FToolCallingCapabilities
       write FToolCallingCapabilities;
     property LearnWireLogging: Boolean read FLearnWireLogging write FLearnWireLogging;
+    property ActiveRoleId: string read FActiveRoleId write SetActiveRoleId;
 
     property OnStateChange: TAgentStateChangeEvent read FOnStateChange write FOnStateChange;
     property OnMessageAdded: TAgentMessageEvent read FOnMessageAdded write FOnMessageAdded;
@@ -193,7 +203,7 @@ implementation
 
 uses
   Forms, uAgentRunThread, uAgentToolBase, uChatImageStore, uLlmMessageRepair,
-  uAgentUiSyncJobs, uKnowledgeBackend;
+  uAgentUiSyncJobs, uKnowledgeBackend, uAppDatabase, uAgentRoles;
 
 function TruncationHintForFinishReason(const AReason: string): string;
 begin
@@ -229,6 +239,8 @@ begin
   FContext := TAgentToolContext.Create(AWorkspaceRoot);
   FContext.SetCancelFlag(@FCancelRequested);
   FContext.SetCancelDeadline(0);
+  FActiveRoleId := '';
+  InvalidateRoleCache;
   FTools := TAgentToolRegistry.Create(FContext);
   FMcp := TMcpSessionManager.Create(@McpCancelCheck);
   SetLength(FMessages, 0);
@@ -586,13 +598,67 @@ begin
   end;
 end;
 
+procedure TAgentEngine.InvalidateRoleCache;
+begin
+  FCachedRoleId := '';
+  FCachedRoleValid := False;
+  FillChar(FCachedRole, SizeOf(FCachedRole), 0);
+end;
+
+procedure TAgentEngine.SetActiveRoleId(const AValue: string);
+begin
+  if FActiveRoleId <> AValue then begin
+    FActiveRoleId := AValue;
+    InvalidateRoleCache;
+  end;
+end;
+
+function TAgentEngine.CheckRolePermitsTool(const ARoleId, AToolName: string): Boolean;
+var
+  WsId: string;
+begin
+  Result := True;
+  if Trim(ARoleId) = '' then
+    Exit;
+  WsId := Trim(FContext.WorkspaceId);
+  if WsId = '' then
+    Exit(False);
+  if FCachedRoleValid and SameText(FCachedRoleId, ARoleId) then
+    Exit(RoleAllowsTool(FCachedRole, AToolName));
+  TAppDatabase.OpenWorkspace(WsId);
+  FCachedRoleValid := TAppDatabase.AgentRoles(WsId).Find(ARoleId, FCachedRole);
+  FCachedRoleId := ARoleId;
+  if not FCachedRoleValid then
+    Exit(False);
+  Result := RoleAllowsTool(FCachedRole, AToolName);
+end;
+
+function ToolDeniedResult: TToolExecutionResult;
+begin
+  Result.Success := False;
+  Result.Output := 'Tool not permitted for this role';
+  Result.Summary := 'denied';
+  Result.WasException := False;
+  Result.ExceptionClass := '';
+  SetLength(Result.Attachments, 0);
+end;
+
 function TAgentEngine.ExecuteToolDirect(const AName, AArgumentsJson: string;
-  AMode: TWorkspaceMode): TToolExecutionResult;
+  AMode: TWorkspaceMode; const ARoleId: string): TToolExecutionResult;
+var
+  RoleId: string;
 begin
   if IsRunActive then begin
     Result.Success := False;
     Result.Output := '{"error":"Agent run in progress"}';
     Result.Summary := 'busy';
+    Exit;
+  end;
+  RoleId := ARoleId;
+  if Trim(RoleId) = '' then
+    RoleId := FActiveRoleId;
+  if (Trim(RoleId) <> '') and (not CheckRolePermitsTool(RoleId, AName)) then begin
+    Result := ToolDeniedResult;
     Exit;
   end;
   if FMcp.IsMcpTool(AName) then
@@ -1154,6 +1220,9 @@ begin
             IntToStr(Length(Resp.ToolCalls[I].ArgumentsJson)) + ' bytes). ' +
             TruncationHintForFinishReason(Resp.FinishReason) +
             'Retry with smaller writes or increase max tokens in Settings.'))
+        else if (Trim(FActiveRoleId) <> '') and
+          (not CheckRolePermitsTool(FActiveRoleId, Resp.ToolCalls[I].Name)) then
+          ToolResult := ToolDeniedResult
         else if FMcp.IsMcpTool(Resp.ToolCalls[I].Name) then
           ToolResult := FMcp.ExecuteTool(Resp.ToolCalls[I].Name,
             Resp.ToolCalls[I].ArgumentsJson)

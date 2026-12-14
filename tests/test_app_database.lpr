@@ -65,8 +65,8 @@ begin
   TAppDatabase.SetConfigRootOverride(TempDataRoot);
   TAppDatabase.OpenWorkspace(WsId);
   try
-    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 4 then
-      Fail('Expected schema version 4 on workspace database');
+    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 5 then
+      Fail('Expected schema version 5 on workspace database');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'sessions') then
       Fail('Workspace missing sessions table');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'messages') then
@@ -93,6 +93,8 @@ begin
       Fail('Workspace missing ingest_jobs table');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'chunks_fts') then
       Fail('Workspace missing chunks_fts table');
+    if not TAppDatabase.TableExists(adsWorkspace, WsId, 'agent_roles') then
+      Fail('Workspace missing agent_roles table');
     if TAppDatabase.TableExists(adsWorkspace, WsId, 'workspaces') then
       Fail('Workspace must not have workspaces table');
     if TAppDatabase.TableExists(adsWorkspace, WsId, 'llm_providers') then
@@ -111,7 +113,7 @@ begin
     Fail('workspace.db was not created at ' + DbPath);
   TAppDatabase.OpenWorkspace(WsId);
   try
-    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 4 then
+    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 5 then
       Fail('Workspace schema version mismatch after reopen');
   finally
     TAppDatabase.CloseWorkspace(WsId);

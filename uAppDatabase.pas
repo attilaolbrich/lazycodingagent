@@ -44,6 +44,7 @@ type
     class function ExecutionPlans(const AWsId: string): IExecutionPlanRepository;
     class function KnowledgeStore(const AWsId: string): IKnowledgeStore;
     class function KnowledgeIndex(const AWsId: string): IKnowledgeIndexRepository;
+    class function AgentRoles(const AWsId: string): IAgentRoleRepository;
     class function IsGlobalOpen: Boolean;
     class function SchemaVersion(AScope: TAppDatabaseScope; const AWsId: string = ''): Integer;
     class function TableExists(AScope: TAppDatabaseScope; const AWsId, ATable: string): Boolean;
@@ -57,7 +58,7 @@ uses
   uSqliteMcpRepository, uSqliteBrowserReadRepository, uSqliteChatSessionRepository,
   uSqliteSyntaxSchemeRepository, uSqliteExecutionTraceRepository,
   uSqliteExecutionPlanRepository, uSqliteKnowledgeStore, uSqliteKnowledgeIndex,
-  uBuiltinSchemeJson;
+  uSqliteAgentRoleRepository, uBuiltinSchemeJson;
 
 const
   ENV_DATA_ROOT = 'LAZYCODINGAGENT_DATA_ROOT';
@@ -398,6 +399,64 @@ begin
   if Err <> nil then sqlite3_free(Err);
 end;
 
+procedure ExecCreateWorkspaceAgentRoleTables(ADb: PSqlite3);
+var
+  Err: PAnsiChar;
+begin
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TABLE agent_roles (' +
+    '  id TEXT PRIMARY KEY,' +
+    '  name TEXT NOT NULL,' +
+    '  instructions TEXT NOT NULL DEFAULT '''',' +
+    '  model_id TEXT NOT NULL DEFAULT '''',' +
+    '  tools_json TEXT NOT NULL DEFAULT ''[]'',' +
+    '  allow_write INTEGER NOT NULL DEFAULT 0,' +
+    '  max_steps INTEGER NOT NULL DEFAULT 20,' +
+    '  max_retries INTEGER NOT NULL DEFAULT 3,' +
+    '  updated_at TEXT NOT NULL' +
+    ');', nil, nil, @Err), ADb, 'workspace agent_roles');
+  if Err <> nil then sqlite3_free(Err);
+end;
+
+procedure ExecSeedWorkspaceAgentRoles(ADb: PSqlite3);
+const
+  TS = '2026-01-01T00:00:00Z';
+  READ_TOOLS =
+    '["read_file","search_knowledge","get_document","list_knowledge_sources"]';
+  CODER_TOOLS =
+    '["read_file","search_knowledge","get_document","list_knowledge_sources",' +
+    '"write_file","edit_file","apply_patch","shell","create_plan_file"]';
+var
+  Err: PAnsiChar;
+  Sql: AnsiString;
+begin
+  Err := nil;
+  Sql := AnsiString(
+    'INSERT OR IGNORE INTO agent_roles(id, name, instructions, model_id, tools_json, ' +
+    'allow_write, max_steps, max_retries, updated_at) VALUES ' +
+    '(''role-reviewer'', ''Reviewer'', ''Read and review workspace sources.'', '''', ''' +
+    READ_TOOLS + ''', 0, 20, 3, ''' + TS + ''');');
+  SqliteCheck(sqlite3_exec(ADb, PAnsiChar(Sql), nil, nil, @Err), ADb, 'seed role-reviewer');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  Sql := AnsiString(
+    'INSERT OR IGNORE INTO agent_roles(id, name, instructions, model_id, tools_json, ' +
+    'allow_write, max_steps, max_retries, updated_at) VALUES ' +
+    '(''role-planner'', ''Planner'', ''Plan work using read-only tools.'', '''', ''' +
+    READ_TOOLS + ''', 0, 20, 3, ''' + TS + ''');');
+  SqliteCheck(sqlite3_exec(ADb, PAnsiChar(Sql), nil, nil, @Err), ADb, 'seed role-planner');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  Sql := AnsiString(
+    'INSERT OR IGNORE INTO agent_roles(id, name, instructions, model_id, tools_json, ' +
+    'allow_write, max_steps, max_retries, updated_at) VALUES ' +
+    '(''role-coder'', ''Coder'', ''Implement approved changes in the workspace.'', '''', ''' +
+    CODER_TOOLS + ''', 1, 20, 3, ''' + TS + ''');');
+  SqliteCheck(sqlite3_exec(ADb, PAnsiChar(Sql), nil, nil, @Err), ADb, 'seed role-coder');
+  if Err <> nil then sqlite3_free(Err);
+end;
+
 class procedure TAppDatabase.RunGlobalMigrations(ADb: Pointer);
 var
   Db: PSqlite3;
@@ -665,6 +724,28 @@ begin
       Err := nil;
       SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db,
         'workspace knowledge migration commit');
+      if Err <> nil then sqlite3_free(Err);
+    except
+      Err := nil;
+      sqlite3_exec(Db, 'ROLLBACK;', nil, nil, @Err);
+      if Err <> nil then sqlite3_free(Err);
+      raise;
+    end;
+  end;
+  if not QueryTableExists(ADb, 'agent_roles') then
+  begin
+    NextVer := QuerySchemaVersion(ADb) + 1;
+    Err := nil;
+    SqliteCheck(sqlite3_exec(Db, 'BEGIN IMMEDIATE;', nil, nil, @Err), Db,
+      'workspace agent role migration begin');
+    if Err <> nil then sqlite3_free(Err);
+    try
+      ExecCreateWorkspaceAgentRoleTables(Db);
+      ExecSeedWorkspaceAgentRoles(Db);
+      RecordMigration(Db, NextVer);
+      Err := nil;
+      SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db,
+        'workspace agent role migration commit');
       if Err <> nil then sqlite3_free(Err);
     except
       Err := nil;
@@ -954,6 +1035,20 @@ begin
   if Idx < 0 then
     raise Exception.Create('Workspace database is not open: ' + Id);
   Result := TSqliteKnowledgeIndex.Create(PSqlite3(Pointer(GWorkspaceDbs.Objects[Idx])));
+end;
+
+class function TAppDatabase.AgentRoles(const AWsId: string): IAgentRoleRepository;
+var
+  Id: string;
+  Idx: Integer;
+begin
+  if GWorkspaceDbs = nil then
+    raise Exception.Create('Workspace database is not open');
+  Id := SanitizeWorkspaceId(AWsId);
+  Idx := GWorkspaceDbs.IndexOf(Id);
+  if Idx < 0 then
+    raise Exception.Create('Workspace database is not open: ' + Id);
+  Result := TSqliteAgentRoleRepository.Create(PSqlite3(Pointer(GWorkspaceDbs.Objects[Idx])));
 end;
 
 class function TAppDatabase.SchemaVersion(AScope: TAppDatabaseScope; const AWsId: string): Integer;

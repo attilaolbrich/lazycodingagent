@@ -688,6 +688,14 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="data\sqlite\uSqliteAgentRoleRepository.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="uAgentRoles.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="uKnowledgeIngest.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

@@ -39,7 +39,7 @@ Icons are tooltipped; the active rail button stays **down** (speed-button group)
 
 | Menu item | Purpose |
 | --- | --- |
-| **Multi-Agent Workspace…** | Preview agent roles and workflow configuration. |
+| **Multi-Agent Workspace…** | Preview only. The workspace database stores agent roles (Reviewer, Planner, Coder); a reviewer cannot run write tools. Permission checks run before tools execute; full multi-agent workflow configuration is not available yet. |
 | **Execution Plans…** | Project-level execution plans and tasks from the workspace database; markdown copy under `.plan/execution/<planId>/progress.md`. Not the same as **Tasks & Plans** on the nav rail (session todos from the agent todo tool). |
 | **Workspace Knowledge Base…** | Add a Markdown or text file from the workspace or pasted text, list sources, remove one after confirm, reindex the selected source, and cancel the running job. URL, PDF, and Confluence ingest are not available yet. Ingest and embedding run off the UI thread. |
 | **The Brain…** | Preview optional learning and memory settings. |

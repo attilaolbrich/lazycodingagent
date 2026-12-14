@@ -9,7 +9,7 @@
     "id": "workspace-layout",
     "title": "Workspace layout and panels",
     "file": "workspace-layout.md",
-    "keywords": ["navigation", "layout", "page control", "terminal", "utility", "splitter", "theme", "painted", "scrollbar", "native", "tool error", "tool-errors.log", "roadmap", "future", "multi-agent", "knowledge base", "reindex", "execution plans", "tracker", "brain", "coming soon", "workspace menu", "setup dialog", "project rules", "tasks and plans", "editor", "markdown", "html preview", "detach", "floating panel", "execution detail", "json", "remove workspace", "workspaces list"]
+    "keywords": ["navigation", "layout", "page control", "terminal", "utility", "splitter", "theme", "painted", "scrollbar", "native", "tool error", "tool-errors.log", "roadmap", "future", "multi-agent", "role", "knowledge base", "reindex", "execution plans", "tracker", "brain", "coming soon", "workspace menu", "setup dialog", "project rules", "tasks and plans", "editor", "markdown", "html preview", "detach", "floating panel", "execution detail", "json", "remove workspace", "workspaces list"]
   },
   {
     "id": "chat-and-modes",
@@ -27,7 +27,7 @@
     "id": "how-the-agent-works",
     "title": "How the agent works",
     "file": "how-the-agent-works.md",
-    "keywords": ["react", "llm", "loop", "system prompt", "tools", "educational", "tool error", "debugger", "execution log", "step limit", "max steps", "calling", "follow", "summarize", "context", "truncation", "max tokens", "sandbox", "outside workspace", "path", "project rules", "language", "workspace stack", "replay", "execution trace", "export", "redact", "untrusted", "knowledge excerpt", "search_knowledge", "knowledge"]
+    "keywords": ["react", "llm", "loop", "system prompt", "tools", "role", "allow-list", "educational", "tool error", "debugger", "execution log", "step limit", "max steps", "calling", "follow", "summarize", "context", "truncation", "max tokens", "sandbox", "outside workspace", "path", "project rules", "language", "workspace stack", "replay", "execution trace", "export", "redact", "untrusted", "knowledge excerpt", "search_knowledge", "knowledge"]
   },
   {
     "id": "tools-reference",
