@@ -53,6 +53,10 @@ type
     function UpsertChunk(const AChunk: TKnowledgeChunkRow): string;
     procedure DeleteChunk(const AChunkId: string);
     procedure DeleteEmbeddingsForChunk(const AChunkId: string);
+    function GetEmbedding(const AChunkId: string; out AModelId: string;
+      out ADim, ANormalized: Integer; out ABlob: TEmbeddingBlob): Boolean;
+    procedure UpsertEmbedding(const AChunkId, AModelId: string;
+      ADim, ANormalized: Integer; const ABlob: TEmbeddingBlob);
     procedure InsertJob(const AJob: TIngestJobRow);
     procedure UpdateJob(const AJob: TIngestJobRow);
     function GetJob(const AJobId: string; out AJob: TIngestJobRow): Boolean;
@@ -119,6 +123,22 @@ begin
 end;
 
 procedure TFakeKnowledgeStore.DeleteEmbeddingsForChunk(const AChunkId: string);
+begin
+end;
+
+function TFakeKnowledgeStore.GetEmbedding(const AChunkId: string;
+  out AModelId: string; out ADim, ANormalized: Integer;
+  out ABlob: TEmbeddingBlob): Boolean;
+begin
+  Result := False;
+  AModelId := '';
+  ADim := 0;
+  ANormalized := 0;
+  SetLength(ABlob, 0);
+end;
+
+procedure TFakeKnowledgeStore.UpsertEmbedding(const AChunkId, AModelId: string;
+  ADim, ANormalized: Integer; const ABlob: TEmbeddingBlob);
 begin
 end;
 

@@ -27,6 +27,10 @@ type
     function UpsertChunk(const AChunk: TKnowledgeChunkRow): string;
     procedure DeleteChunk(const AChunkId: string);
     procedure DeleteEmbeddingsForChunk(const AChunkId: string);
+    function GetEmbedding(const AChunkId: string; out AModelId: string;
+      out ADim, ANormalized: Integer; out ABlob: TEmbeddingBlob): Boolean;
+    procedure UpsertEmbedding(const AChunkId, AModelId: string;
+      ADim, ANormalized: Integer; const ABlob: TEmbeddingBlob);
     procedure InsertJob(const AJob: TIngestJobRow);
     procedure UpdateJob(const AJob: TIngestJobRow);
     function GetJob(const AJobId: string; out AJob: TIngestJobRow): Boolean;
@@ -297,6 +301,71 @@ begin
     SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(AChunkId)), -1,
       SQLITE_TRANSIENT), FDb, 'bind');
     SqliteStepDone(sqlite3_step(Stmt), FDb, 'delete chunk');
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+end;
+
+function TSqliteKnowledgeStore.GetEmbedding(const AChunkId: string;
+  out AModelId: string; out ADim, ANormalized: Integer;
+  out ABlob: TEmbeddingBlob): Boolean;
+var
+  Stmt: PSqlite3Stmt;
+  BlobPtr: Pointer;
+  BlobLen: Integer;
+begin
+  Result := False;
+  AModelId := '';
+  ADim := 0;
+  ANormalized := 0;
+  SetLength(ABlob, 0);
+  SqliteCheck(sqlite3_prepare_v2(FDb,
+    'SELECT model_id, dim, normalized, embedding_blob FROM chunk_embeddings WHERE chunk_id=?1',
+    -1, @Stmt, nil), FDb, 'get embedding');
+  try
+    SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(AChunkId)), -1,
+      SQLITE_TRANSIENT), FDb, 'bind');
+    if sqlite3_step(Stmt) <> SQLITE_ROW then Exit;
+    AModelId := ColumnText(Stmt, 0);
+    ADim := sqlite3_column_int(Stmt, 1);
+    ANormalized := sqlite3_column_int(Stmt, 2);
+    BlobLen := sqlite3_column_bytes(Stmt, 3);
+    BlobPtr := sqlite3_column_blob(Stmt, 3);
+    SetLength(ABlob, BlobLen);
+    if BlobLen > 0 then
+      Move(BlobPtr^, ABlob[0], BlobLen);
+    Result := True;
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+end;
+
+procedure TSqliteKnowledgeStore.UpsertEmbedding(const AChunkId, AModelId: string;
+  ADim, ANormalized: Integer; const ABlob: TEmbeddingBlob);
+var
+  Stmt: PSqlite3Stmt;
+begin
+  if Length(ABlob) <> ADim * SizeOf(Single) then
+    raise Exception.Create('UpsertEmbedding: blob length does not match dim');
+  SqliteCheck(sqlite3_prepare_v2(FDb,
+    'INSERT INTO chunk_embeddings(chunk_id, model_id, dim, normalized, embedding_blob) ' +
+    'VALUES(?1,?2,?3,?4,?5) ON CONFLICT(chunk_id) DO UPDATE SET ' +
+    'model_id=excluded.model_id, dim=excluded.dim, normalized=excluded.normalized, ' +
+    'embedding_blob=excluded.embedding_blob',
+    -1, @Stmt, nil), FDb, 'upsert embedding');
+  try
+    SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(AChunkId)), -1,
+      SQLITE_TRANSIENT), FDb, 'bind');
+    SqliteCheck(sqlite3_bind_text(Stmt, 2, PAnsiChar(AnsiString(AModelId)), -1,
+      SQLITE_TRANSIENT), FDb, 'bind');
+    SqliteCheck(sqlite3_bind_int(Stmt, 3, ADim), FDb, 'bind');
+    SqliteCheck(sqlite3_bind_int(Stmt, 4, ANormalized), FDb, 'bind');
+    if Length(ABlob) > 0 then
+      SqliteCheck(sqlite3_bind_blob(Stmt, 5, @ABlob[0], Length(ABlob), SQLITE_TRANSIENT),
+        FDb, 'bind blob')
+    else
+      SqliteCheck(sqlite3_bind_blob(Stmt, 5, nil, 0, SQLITE_TRANSIENT), FDb, 'bind blob');
+    SqliteStepDone(sqlite3_step(Stmt), FDb, 'upsert embedding');
   finally
     sqlite3_finalize(Stmt);
   end;

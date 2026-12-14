@@ -91,10 +91,10 @@ lazbuild tests/test_embeddings.lpi && tests/test_embeddings
 
 ## 11. Done when
 
-- [ ] Identical text and model skips the provider.
-- [ ] Model change replaces the blob and dimension.
-- [ ] HTTP stub does not connect when unconfigured.
-- [ ] Checkbox 013 checked, **NEXT** is task 014.
+- [x] Identical text and model skips the provider.
+- [x] Model change replaces the blob and dimension.
+- [x] HTTP stub does not connect when unconfigured.
+- [x] Checkbox 013 checked, **NEXT** is task 014.
 
 ## 12. Stop
 

@@ -230,6 +230,8 @@ type
   end;
   TKnowledgeChunkRows = array of TKnowledgeChunkRow;
 
+  TEmbeddingBlob = array of Byte;
+
   TIngestJobRow = record
     Id: string;
     SourceId: string;
@@ -259,6 +261,10 @@ type
     function UpsertChunk(const AChunk: TKnowledgeChunkRow): string;
     procedure DeleteChunk(const AChunkId: string);
     procedure DeleteEmbeddingsForChunk(const AChunkId: string);
+    function GetEmbedding(const AChunkId: string; out AModelId: string;
+      out ADim, ANormalized: Integer; out ABlob: TEmbeddingBlob): Boolean;
+    procedure UpsertEmbedding(const AChunkId, AModelId: string;
+      ADim, ANormalized: Integer; const ABlob: TEmbeddingBlob);
     procedure InsertJob(const AJob: TIngestJobRow);
     procedure UpdateJob(const AJob: TIngestJobRow);
     function GetJob(const AJobId: string; out AJob: TIngestJobRow): Boolean;

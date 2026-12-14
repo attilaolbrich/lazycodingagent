@@ -192,7 +192,7 @@ This runs [`scripts/build-sqlite-static.sh`](scripts/build-sqlite-static.sh) (or
 
 **Lazarus IDE:** open `lazycodingagent.lpi` and **Build** after the install script above (same as CLI). Compile **`LazySqliteStatic.lpk`** once in the IDE if the package is not resolved. The main app links SQLite through **`uSqlite3Embed`**; it does not open databases at startup yet.
 
-**Verify:** `lazbuild tests/test_app_database.lpi` then `./tests/test_app_database` (or run [`tests/run_tests.sh`](tests/run_tests.sh), which includes this when `lazbuild` is available). Local `.md` / `.txt` ingest (API only, no Knowledge Base dialog yet) writes chunks into each workspace’s `workspace.db`; see `tests/test_knowledge_ingest`.
+**Verify:** `lazbuild tests/test_app_database.lpi` then `./tests/test_app_database` (or run [`tests/run_tests.sh`](tests/run_tests.sh), which includes this when `lazbuild` is available). Local `.md` / `.txt` ingest (API only, no Knowledge Base dialog yet) writes chunks into each workspace’s `workspace.db`; see `tests/test_knowledge_ingest`. Chunk embeddings are optional float32 blobs via [`uEmbeddingProvider.pas`](uEmbeddingProvider.pas) (default offline provider, no vendor API); see `tests/test_embeddings`.
 
 Legacy scripts [`scripts/build-terminal-deps.sh`](scripts/build-terminal-deps.sh) / [`.ps1`](scripts/build-terminal-deps.ps1) only link terminal packages; prefer `install-lca-lazarus.*`.
 
@@ -405,7 +405,7 @@ Tool messages returned to the LLM are **JSON strings**. Failures include an `err
 
 ### Running tool integration tests
 
-[`tests/run_tests.sh`](tests/run_tests.sh) / [`.bat`](tests/run_tests.bat) compile tool-driver tests, run **`tests/test_help_index`** against `help/index.json`, and when `lazbuild` is on `PATH`, run **`tests/test_app_database`**, **`tests/test_trace_replay`**, **`tests/test_trace_export`**, **`tests/test_execution_plans`**, **`tests/test_knowledge_ingest`**, and **`tests/test_chat_sessions`** (SQLite: global schema v4, workspace schema v4 with chat tables, execution traces, execution plans, knowledge ingest and FTS5, trace replay and scrubbed export, execution-plan repository and progress markdown, syntax schemes seed, chat round-trip).
+[`tests/run_tests.sh`](tests/run_tests.sh) / [`.bat`](tests/run_tests.bat) compile tool-driver tests, run **`tests/test_help_index`** against `help/index.json`, and when `lazbuild` is on `PATH`, run **`tests/test_app_database`**, **`tests/test_trace_replay`**, **`tests/test_trace_export`**, **`tests/test_execution_plans`**, **`tests/test_knowledge_ingest`**, **`tests/test_embeddings`**, and **`tests/test_chat_sessions`** (SQLite: global schema v4, workspace schema v4 with chat tables, execution traces, execution plans, knowledge ingest, embeddings, and FTS5, trace replay and scrubbed export, execution-plan repository and progress markdown, syntax schemes seed, chat round-trip).
 
 ### Manual check: parallel chat sessions
 

@@ -25,7 +25,7 @@ Design reference (do not execute from these):
 
 ## NEXT
 
-**[013-task-embedding-provider.md](013-task-embedding-provider.md)**
+**[014-task-hybrid-retrieval.md](014-task-hybrid-retrieval.md)**
 
 ## Queue
 
@@ -45,7 +45,7 @@ Design reference (do not execute from these):
 | [x] | 010 | [010-task-plan-resume.md](010-task-plan-resume.md) | Restart reconciles running tasks without re-running tools |
 | [x] | 011 | [011-task-knowledge-schema.md](011-task-knowledge-schema.md) | RAG tables and FTS5 |
 | [x] | 012 | [012-task-knowledge-local-ingest.md](012-task-knowledge-local-ingest.md) | Ingest local markdown, txt, and pasted text |
-| [ ] | 013 | [013-task-embedding-provider.md](013-task-embedding-provider.md) | Embedding interface, test double, blob storage |
+| [x] | 013 | [013-task-embedding-provider.md](013-task-embedding-provider.md) | Embedding interface, test double, blob storage |
 | [ ] | 014 | [014-task-hybrid-retrieval.md](014-task-hybrid-retrieval.md) | FTS candidates, in-process cosine, citations |
 | [ ] | 015 | [015-task-knowledge-service.md](015-task-knowledge-service.md) | `IKnowledgeBackend` local service; untrusted excerpts |
 | [ ] | 016 | [016-task-knowledge-tools.md](016-task-knowledge-tools.md) | Knowledge tools and bounded context enrichment |
