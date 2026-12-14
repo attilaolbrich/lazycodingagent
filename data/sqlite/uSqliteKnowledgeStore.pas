@@ -19,7 +19,7 @@ type
     procedure BeginWrite;
     procedure CommitWrite;
     procedure RollbackWrite;
-    procedure UpsertSource(const AId, AKind, AUri: string);
+    procedure UpsertSource(const AId, AKind, AUri, AConfigJson: string);
     function FindDocumentByLoc(const ASourceId, ALoc: string;
       out ADocumentId, AContentHash: string): Boolean;
     procedure UpsertDocument(const AId, ASourceId, ATitle, ALoc, AContentHash: string);
@@ -113,16 +113,19 @@ begin
   FWriteOpen := False;
 end;
 
-procedure TSqliteKnowledgeStore.UpsertSource(const AId, AKind, AUri: string);
+procedure TSqliteKnowledgeStore.UpsertSource(const AId, AKind, AUri, AConfigJson: string);
 var
   Stmt: PSqlite3Stmt;
-  Ts: string;
+  Ts, Config: string;
 begin
   Ts := IsoTimestampNow;
+  Config := Trim(AConfigJson);
+  if Config = '' then
+    Config := '{}';
   SqliteCheck(sqlite3_prepare_v2(FDb,
     'INSERT INTO knowledge_sources(id, kind, uri, config_json, enabled, updated_at) ' +
-    'VALUES(?1,?2,?3, ''{}'', 1, ?4) ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, ' +
-    'uri=excluded.uri, updated_at=excluded.updated_at',
+    'VALUES(?1,?2,?3,?4, 1, ?5) ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, ' +
+    'uri=excluded.uri, config_json=excluded.config_json, updated_at=excluded.updated_at',
     -1, @Stmt, nil), FDb, 'upsert source');
   try
     SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(AId)), -1,
@@ -131,7 +134,9 @@ begin
       SQLITE_TRANSIENT), FDb, 'bind');
     SqliteCheck(sqlite3_bind_text(Stmt, 3, PAnsiChar(AnsiString(AUri)), -1,
       SQLITE_TRANSIENT), FDb, 'bind');
-    SqliteCheck(sqlite3_bind_text(Stmt, 4, PAnsiChar(AnsiString(Ts)), -1,
+    SqliteCheck(sqlite3_bind_text(Stmt, 4, PAnsiChar(AnsiString(Config)), -1,
+      SQLITE_TRANSIENT), FDb, 'bind');
+    SqliteCheck(sqlite3_bind_text(Stmt, 5, PAnsiChar(AnsiString(Ts)), -1,
       SQLITE_TRANSIENT), FDb, 'bind');
     SqliteStepDone(sqlite3_step(Stmt), FDb, 'upsert source');
   finally

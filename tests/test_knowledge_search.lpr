@@ -68,8 +68,8 @@ procedure SeedBaseCorpus(Store: IKnowledgeStore; Provider: IEmbeddingProvider);
 begin
   Store.BeginWrite;
   try
-    Store.UpsertSource('srcA', 'file', 'a.md');
-    Store.UpsertSource('srcB', 'file', 'b.md');
+    Store.UpsertSource('srcA', 'file', 'a.md', '{}');
+    Store.UpsertSource('srcB', 'file', 'b.md', '{}');
     Store.UpsertDocument('docA', 'srcA', 'Title A', 'a.md', 'hashA');
     Store.UpsertDocument('docB', 'srcB', 'Title B', 'b.md', 'hashB');
     UpsertChunkRow(Store, 'cHabitat', 'docA', 0, 'zebra habitat', 'h-habitat');

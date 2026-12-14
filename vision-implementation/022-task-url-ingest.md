@@ -100,10 +100,10 @@ Help: how to add a URL, the depth cap, and that local/private addresses are refu
 
 ## 11. Done when
 
-- [ ] All blocked-address cases pass and the fake fetcher is not called for them.
-- [ ] A public fixture URL indexes through the fake fetcher.
-- [ ] Dialog can start a URL source.
-- [ ] Checkbox 022 checked, **NEXT** is task 023.
+- [x] All blocked-address cases pass and the fake fetcher is not called for them.
+- [x] A public fixture URL indexes through the fake fetcher.
+- [x] Dialog can start a URL source.
+- [x] Checkbox 022 checked, **NEXT** is task 023.
 
 ## 12. Stop
 

@@ -25,7 +25,7 @@ Design reference (do not execute from these):
 
 ## NEXT
 
-**[022-task-url-ingest.md](022-task-url-ingest.md)**
+**[023-task-pdf-text-ingest.md](023-task-pdf-text-ingest.md)**
 
 ## Queue
 
@@ -54,7 +54,7 @@ Design reference (do not execute from these):
 | [x] | 019 | [019-task-workflow-artifacts.md](019-task-workflow-artifacts.md) | Handoff artifacts instead of full transcripts |
 | [x] | 020 | [020-task-sequential-workflow.md](020-task-sequential-workflow.md) | Planner, approval, coder, reviewer, bounded repair |
 | [x] | 021 | [021-task-workflow-trace-links.md](021-task-workflow-trace-links.md) | Trace rows name agent, stage, and plan revision |
-| [ ] | 022 | [022-task-url-ingest.md](022-task-url-ingest.md) | Scoped URL ingest with private-network blocks |
+| [x] | 022 | [022-task-url-ingest.md](022-task-url-ingest.md) | Scoped URL ingest with private-network blocks |
 | [ ] | 023 | [023-task-pdf-text-ingest.md](023-task-pdf-text-ingest.md) | Text-layer PDF ingest, no OCR |
 | [ ] | 024 | [024-task-confluence-connector.md](024-task-confluence-connector.md) | Confluence connector behind the ingest interface |
 | [ ] | 025 | [025-task-brain-schema.md](025-task-brain-schema.md) | `IBrainBackend` and scoped memory tables |

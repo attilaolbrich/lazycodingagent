@@ -56,7 +56,7 @@ var
 begin
   Store.BeginWrite;
   try
-    Store.UpsertSource('srcA', 'paste', 'paste://a');
+    Store.UpsertSource('srcA', 'paste', 'paste://a', '{}');
     Store.UpsertDocument('docA', 'srcA', 'Title A', 'a.md', 'hashA');
     UpsertChunkRow(Store, 'c0', 'docA', 0, 'alpha body', 'h0');
     UpsertChunkRow(Store, 'cHostile', 'docA', 1, HostileSentence, 'hHostile');
@@ -77,7 +77,7 @@ procedure SeedWorkspaceB(Store: IKnowledgeStore);
 begin
   Store.BeginWrite;
   try
-    Store.UpsertSource('srcB', 'paste', 'paste://b');
+    Store.UpsertSource('srcB', 'paste', 'paste://b', '{}');
     Store.CommitWrite;
   except
     Store.RollbackWrite;

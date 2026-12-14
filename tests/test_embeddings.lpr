@@ -68,7 +68,7 @@ var
 begin
   Store.BeginWrite;
   try
-    Store.UpsertSource('text', 'text', 'text');
+    Store.UpsertSource('text', 'text', 'text', '{}');
     Store.UpsertDocument('doc1', 'text', 'Doc', 'paste:doc1', 'hash1');
     C0.Id := 'c0';
     C0.DocumentId := 'doc1';

@@ -716,6 +716,14 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="uUrlSafety.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="uKnowledgeUrlIngest.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="uKnowledgeBackend.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

@@ -43,7 +43,7 @@ Icons are tooltipped; the active rail button stays **down** (speed-button group)
 | --- | --- |
 | **Multi-Agent Workspace…** | Read-only list of seed roles and a short description of the sequential execution-plan workflow; custom roles are not editable yet. |
 | **Execution Plans…** | Project-level execution plans and tasks from the workspace database; markdown copy under `.plan/execution/<planId>/progress.md`. Not the same as **Tasks & Plans** on the nav rail (session todos from the agent todo tool). |
-| **Workspace Knowledge Base…** | Add a Markdown or text file from the workspace or pasted text, list sources, remove one after confirm, reindex the selected source, and cancel the running job. URL, PDF, and Confluence ingest are not available yet. Ingest and embedding run off the UI thread. |
+| **Workspace Knowledge Base…** | Add a Markdown or text file from the workspace, pasted text, or a website URL, list sources, remove one after confirm, reindex the selected source, and cancel the running job. URL depth defaults to this page only and is capped at 2 (at most 20 pages, 1 MB per page). Private, loopback, and link-local addresses are refused. PDF and Confluence ingest are not available yet. Ingest and embedding run off the UI thread. |
 | **The Brain…** | Preview optional learning and memory settings. |
 
 The **Workspace** menu also lists navigation shortcuts (Workspace, Projects, Agents, …) that switch the left panel; roadmap items above are separate configuration entry points.

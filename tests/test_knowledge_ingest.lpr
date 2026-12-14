@@ -45,7 +45,7 @@ type
     procedure BeginWrite;
     procedure CommitWrite;
     procedure RollbackWrite;
-    procedure UpsertSource(const AId, AKind, AUri: string);
+    procedure UpsertSource(const AId, AKind, AUri, AConfigJson: string);
     function FindDocumentByLoc(const ASourceId, ALoc: string;
       out ADocumentId, AContentHash: string): Boolean;
     procedure UpsertDocument(const AId, ASourceId, ATitle, ALoc, AContentHash: string);
@@ -93,7 +93,7 @@ begin
   FInWrite := False;
 end;
 
-procedure TFakeKnowledgeStore.UpsertSource(const AId, AKind, AUri: string);
+procedure TFakeKnowledgeStore.UpsertSource(const AId, AKind, AUri, AConfigJson: string);
 begin
 end;
 

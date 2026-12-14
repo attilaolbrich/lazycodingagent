@@ -53,7 +53,7 @@ begin
   Store := TAppDatabase.KnowledgeStore('ws-tools');
   Store.BeginWrite;
   try
-    Store.UpsertSource('srcA', 'paste', 'paste://a');
+    Store.UpsertSource('srcA', 'paste', 'paste://a', '{}');
     Store.UpsertDocument('docA', 'srcA', 'Title A', 'a.md', 'hashA');
     Store.CommitWrite;
   except

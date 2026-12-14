@@ -141,14 +141,46 @@ object KnowledgeBaseConfigForm: TKnowledgeBaseConfigForm
     ClientHeight = 120
     ClientWidth = 600
     TabOrder = 3
+    object pnlUrlBar: TPanel
+      Left = 0
+      Height = 36
+      Top = 0
+      Width = 600
+      Align = alTop
+      BevelOuter = bvNone
+      ClientHeight = 36
+      ClientWidth = 600
+      TabOrder = 0
+      Visible = False
+      object edtUrl: TEdit
+        Left = 0
+        Height = 36
+        Top = 0
+        Width = 536
+        Align = alClient
+        TabOrder = 0
+        Text = ''
+      end
+      object seDepth: TSpinEdit
+        Left = 536
+        Height = 36
+        Top = 0
+        Width = 64
+        Align = alRight
+        MaxValue = 2
+        MinValue = 0
+        TabOrder = 1
+        Value = 0
+      end
+    end
     object memPaste: TMemo
       Left = 0
-      Height = 120
-      Top = 0
+      Height = 84
+      Top = 36
       Width = 600
       Align = alClient
       ScrollBars = ssAutoVertical
-      TabOrder = 0
+      TabOrder = 1
     end
   end
   object lblLastError: TLabel

@@ -5,7 +5,7 @@ unit frmKnowledgeBaseConfig;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls,
+  Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, Spin,
   LcaPaintButton, LcaPaintComboBox, uAppTypes, LcaTheme, uFutureFeatureFormCommon,
   uRepositoryInterfaces, uAppDatabase, uKnowledgeBackend, uKnowledgeIngest,
   uEmbeddingProvider, uSecurityManager, LcaThemedMessageBox;
@@ -26,6 +26,9 @@ type
     btnReindex: TLcaPaintButton;
     btnCancel: TLcaPaintButton;
     pnlPaste: TPanel;
+    pnlUrlBar: TPanel;
+    edtUrl: TEdit;
+    seDepth: TSpinEdit;
     memPaste: TMemo;
     lblLastError: TLabel;
     memRoadmap: TMemo;
@@ -386,6 +389,8 @@ begin
   btnCancel.Enabled := False;
   cboSourceType.Enabled := False;
   memPaste.Enabled := False;
+  pnlUrlBar.Visible := False;
+  edtUrl.Enabled := False;
   lstSources.Enabled := False;
 end;
 
@@ -437,19 +442,30 @@ begin
     btnReindex.Enabled := False;
     cboSourceType.Enabled := False;
     memPaste.Enabled := False;
+    pnlUrlBar.Visible := False;
+    edtUrl.Enabled := False;
     lstSources.Enabled := False;
     Exit;
   end;
   lstSources.Enabled := True;
   cboSourceType.Enabled := True;
+  pnlUrlBar.Visible := (TypeIdx = 2);
+  edtUrl.Enabled := (TypeIdx = 2);
+  seDepth.Enabled := (TypeIdx = 2);
   if (TypeIdx = 0) or (TypeIdx = 1) then
     btnAddSource.Enabled := True
+  else if TypeIdx = 2 then
+    btnAddSource.Enabled := Trim(edtUrl.Text) <> ''
   else
     btnAddSource.Enabled := False;
   memPaste.Enabled := (TypeIdx = 1);
   Idx := SelectedSourceIndex;
   btnRemove.Enabled := Idx >= 0;
-  btnReindex.Enabled := Idx >= 0;
+  if Idx >= 0 then
+    btnReindex.Enabled := SameText(FSourceKinds[Idx], 'file') or
+      SameText(FSourceKinds[Idx], 'text') or SameText(FSourceKinds[Idx], 'url')
+  else
+    btnReindex.Enabled := False;
 end;
 
 procedure TKnowledgeBaseConfigForm.FormShow(Sender: TObject);
@@ -458,7 +474,7 @@ begin
   cboSourceType.Items.Clear;
   cboSourceType.Items.Add('Markdown or text file');
   cboSourceType.Items.Add('Pasted text');
-  cboSourceType.Items.Add('Website URL (later)');
+  cboSourceType.Items.Add('Website URL');
   cboSourceType.Items.Add('PDF document (later)');
   cboSourceType.Items.Add('Confluence space (later)');
   cboSourceType.ItemIndex := 0;
@@ -475,8 +491,8 @@ end;
 
 procedure TKnowledgeBaseConfigForm.cboSourceTypeChange(Sender: TObject);
 begin
-  if (cboSourceType.ItemIndex >= 2) and (cboSourceType.ItemIndex <= 4) then
-    lblLastError.Caption := 'URL, PDF, and Confluence ingest are not available yet.';
+  if (cboSourceType.ItemIndex >= 3) and (cboSourceType.ItemIndex <= 4) then
+    lblLastError.Caption := 'PDF and Confluence ingest are not available yet.';
   UpdateActionButtons;
 end;
 
@@ -521,6 +537,13 @@ begin
     Req.Kind := 'text';
     Req.Text := memPaste.Text;
     Req.Title := 'Pasted text';
+  end else if cboSourceType.ItemIndex = 2 then begin
+    Req.Kind := 'url';
+    Req.Locator := Trim(edtUrl.Text);
+    Req.Text := '';
+    Req.Depth := seDepth.Value;
+    if Req.Depth < 0 then Req.Depth := 0;
+    if Req.Depth > 2 then Req.Depth := 2;
   end else
     Exit;
   StartIndexWorker(False, Req, nil);
@@ -586,8 +609,15 @@ begin
       Locs.Free;
       DocIds.Free;
     end;
+  end else if SameText(Kind, 'url') then begin
+    FillChar(Req, SizeOf(Req), 0);
+    Req.WorkspaceRoot := FWorkspaceRoot;
+    Req.Kind := 'url';
+    Req.Locator := Uri;
+    Req.Depth := 0;
+    StartIndexWorker(False, Req, nil);
   end else
-    lblLastError.Caption := 'URL, PDF, and Confluence ingest are not available yet.';
+    lblLastError.Caption := 'PDF and Confluence ingest are not available yet.';
 end;
 
 procedure TKnowledgeBaseConfigForm.btnCancelClick(Sender: TObject);

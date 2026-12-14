@@ -5,10 +5,11 @@ unit uKnowledgeIngest;
 interface
 
 uses
-  SysUtils, uRepositoryInterfaces;
+  SysUtils, uRepositoryInterfaces, uKnowledgeUrlIngest, uUrlSafety;
 
 function CreateLocalKnowledgeIngest: IKnowledgeIngest;
 function CreateLocalKnowledgeIngestWithStore(AStore: IKnowledgeStore): IKnowledgeIngest;
+function CreateLocalKnowledgeIngestWithFetcher(AHttp: IHttpGet; AResolve: TResolveProc): IKnowledgeIngest;
 function CreateKnowledgeIngest: IKnowledgeIngest;
 
 implementation
@@ -48,6 +49,8 @@ type
   private
     FStore: IKnowledgeStore;
     FInjected: Boolean;
+    FHttp: IHttpGet;
+    FResolve: TResolveProc;
     function GetStore(const AWorkspaceId: string): IKnowledgeStore;
     procedure SetJob(const AStore: IKnowledgeStore; const AJobId, AStatus, AError,
       ASourceId: string; ACancelled: Boolean);
@@ -68,9 +71,15 @@ type
       ATitle, ABody, AErr: string): Boolean;
     function ChunkByIndex(const AChunks: TKnowledgeChunkRows; AIndex: Integer;
       out ARow: TKnowledgeChunkRow): Boolean;
+    function JobCancelled(const AStore: IKnowledgeStore; const AJobId: string): Boolean;
+    function PersistDocument(const AStore: IKnowledgeStore; const AJobId, ASourceId,
+      ADocId, ALoc, ATitle, ABody: string; out AErr: string): Boolean;
   public
     constructor Create; reintroduce;
     constructor CreateWithStore(AStore: IKnowledgeStore);
+    constructor CreateWithFetcher(AHttp: IHttpGet; AResolve: TResolveProc);
+    constructor CreateWithStoreAndFetcher(AStore: IKnowledgeStore; AHttp: IHttpGet;
+      AResolve: TResolveProc);
     function Start(const AWorkspaceId: string; const AReq: TIngestRequest): string;
     procedure RequestCancel(const AWorkspaceId, AJobId: string);
     function GetJob(const AWorkspaceId, AJobId: string; out AJob: TIngestJobRow): Boolean;
@@ -86,6 +95,11 @@ begin
   Result := TLocalKnowledgeIngest.CreateWithStore(AStore);
 end;
 
+function CreateLocalKnowledgeIngestWithFetcher(AHttp: IHttpGet; AResolve: TResolveProc): IKnowledgeIngest;
+begin
+  Result := TLocalKnowledgeIngest.CreateWithFetcher(AHttp, AResolve);
+end;
+
 function CreateKnowledgeIngest: IKnowledgeIngest;
 begin
   Result := CreateLocalKnowledgeIngest;
@@ -96,6 +110,8 @@ begin
   inherited Create;
   FInjected := False;
   FStore := nil;
+  FHttp := CreateSafeHttpGet(nil);
+  FResolve := DefaultProductionResolve;
 end;
 
 constructor TLocalKnowledgeIngest.CreateWithStore(AStore: IKnowledgeStore);
@@ -103,6 +119,27 @@ begin
   inherited Create;
   FInjected := True;
   FStore := AStore;
+  FHttp := CreateSafeHttpGet(nil);
+  FResolve := DefaultProductionResolve;
+end;
+
+constructor TLocalKnowledgeIngest.CreateWithFetcher(AHttp: IHttpGet; AResolve: TResolveProc);
+begin
+  inherited Create;
+  FInjected := False;
+  FStore := nil;
+  FHttp := AHttp;
+  FResolve := AResolve;
+end;
+
+constructor TLocalKnowledgeIngest.CreateWithStoreAndFetcher(AStore: IKnowledgeStore;
+  AHttp: IHttpGet; AResolve: TResolveProc);
+begin
+  inherited Create;
+  FInjected := True;
+  FStore := AStore;
+  FHttp := AHttp;
+  FResolve := AResolve;
 end;
 
 function TLocalKnowledgeIngest.GetStore(const AWorkspaceId: string): IKnowledgeStore;
@@ -341,18 +378,78 @@ begin
   Result := False;
 end;
 
-function TLocalKnowledgeIngest.Start(const AWorkspaceId: string;
-  const AReq: TIngestRequest): string;
+function TLocalKnowledgeIngest.JobCancelled(const AStore: IKnowledgeStore;
+  const AJobId: string): Boolean;
 var
-  Store: IKnowledgeStore;
   Job: TIngestJobRow;
-  JobId, SourceId, DocId, Loc, Title, Body, DocHash, ErrMsg: string;
-  ExistingDocId, ExistingHash: string;
+begin
+  Result := AStore.GetJob(AJobId, Job) and (Job.Cancelled or (Job.Status = 'cancelled'));
+end;
+
+function TLocalKnowledgeIngest.PersistDocument(const AStore: IKnowledgeStore;
+  const AJobId, ASourceId, ADocId, ALoc, ATitle, ABody: string;
+  out AErr: string): Boolean;
+var
+  DocId, DocHash, ExistingDocId, ExistingHash: string;
   NewChunks, OldChunks: TKnowledgeChunkRows;
   I, N: Integer;
   OldRow, NewRow: TKnowledgeChunkRow;
   ChunkId: string;
   Wrote: Boolean;
+begin
+  Result := False;
+  AErr := '';
+  DocId := ADocId;
+  DocHash := ContentHash(ABody);
+  if AStore.FindDocumentByLoc(ASourceId, ALoc, ExistingDocId, ExistingHash) then begin
+    if ExistingHash = DocHash then
+      Exit(True);
+    DocId := ExistingDocId;
+  end;
+
+  N := BuildChunks(ABody, DocId, NewChunks);
+  AStore.ListChunks(DocId, OldChunks);
+
+  AStore.UpsertDocument(DocId, ASourceId, ATitle, ALoc, DocHash);
+
+  for I := 0 to N - 1 do begin
+    if JobCancelled(AStore, AJobId) then begin
+      AErr := 'cancelled';
+      Exit;
+    end;
+    NewRow := NewChunks[I];
+    Wrote := False;
+    if ChunkByIndex(OldChunks, NewRow.ChunkIndex, OldRow) then begin
+      if OldRow.ContentHash = NewRow.ContentHash then
+        Continue;
+      ChunkId := AStore.UpsertChunk(NewRow);
+      AStore.DeleteEmbeddingsForChunk(ChunkId);
+      Wrote := True;
+    end else begin
+      AStore.UpsertChunk(NewRow);
+      Wrote := True;
+    end;
+    if Wrote then;
+  end;
+
+  for I := 0 to High(OldChunks) do begin
+    if OldChunks[I].ChunkIndex >= N then begin
+      AStore.DeleteEmbeddingsForChunk(OldChunks[I].Id);
+      AStore.DeleteChunk(OldChunks[I].Id);
+    end;
+  end;
+  Result := True;
+end;
+
+function TLocalKnowledgeIngest.Start(const AWorkspaceId: string;
+  const AReq: TIngestRequest): string;
+var
+  Store: IKnowledgeStore;
+  Job: TIngestJobRow;
+  JobId, SourceId, DocId, Loc, Title, Body, ErrMsg: string;
+  Pages: TUrlPageArray;
+  Depth, I: Integer;
+  StartUrl, ConfigJson: string;
 begin
   Store := GetStore(AWorkspaceId);
   JobId := NewJobId;
@@ -392,61 +489,79 @@ begin
       Title := AReq.Title
     else
       Title := Loc;
+  end else if AReq.Kind = 'url' then begin
+    StartUrl := Trim(AReq.Locator);
+    Depth := AReq.Depth;
+    if Depth < 0 then Depth := 0;
+    if Depth > 2 then Depth := 2;
+    if not FetchUrlPages(FHttp, StartUrl, Depth, FResolve, Pages, ErrMsg) then begin
+      SetJob(Store, JobId, 'error', ErrMsg, '', False);
+      Exit(JobId);
+    end;
+    SourceId := 'url_' + LowerCase(Copy(ContentHash(StartUrl), 6, MaxInt));
+    ConfigJson := Format('{"depth":%d}', [Depth]);
+    try
+      Store.BeginWrite;
+      try
+        Store.UpsertSource(SourceId, 'url', StartUrl, ConfigJson);
+        for I := 0 to High(Pages) do begin
+          if JobCancelled(Store, JobId) then begin
+            Store.RollbackWrite;
+            SetJob(Store, JobId, 'cancelled', '', SourceId, True);
+            Exit(JobId);
+          end;
+          Loc := Pages[I].FinalUrl;
+          DocId := 'doc_' + LowerCase(Copy(ContentHash(Loc), 6, MaxInt));
+          Body := Pages[I].Text;
+          if I = 0 then begin
+            if Trim(AReq.Title) <> '' then
+              Title := AReq.Title
+            else
+              Title := StartUrl;
+          end else
+            Title := Loc;
+          if not PersistDocument(Store, JobId, SourceId, DocId, Loc, Title, Body, ErrMsg) then begin
+            if SameText(ErrMsg, 'cancelled') then begin
+              Store.RollbackWrite;
+              SetJob(Store, JobId, 'cancelled', '', SourceId, True);
+              Exit(JobId);
+            end;
+            raise Exception.Create(ErrMsg);
+          end;
+        end;
+        Store.CommitWrite;
+        SetJob(Store, JobId, 'done', '', SourceId, False);
+      except
+        on E: Exception do begin
+          Store.RollbackWrite;
+          SetJob(Store, JobId, 'error', E.Message, '', False);
+        end;
+      end;
+    except
+      on E: Exception do
+        SetJob(Store, JobId, 'error', E.Message, '', False);
+    end;
+    Exit(JobId);
   end else begin
     SetJob(Store, JobId, 'error', 'Unsupported ingest kind', '', False);
     Exit(JobId);
   end;
 
-  DocHash := ContentHash(Body);
-  if Store.FindDocumentByLoc(SourceId, Loc, ExistingDocId, ExistingHash) then begin
-    if ExistingHash = DocHash then begin
-      SetJob(Store, JobId, 'done', '', SourceId, False);
-      Exit(JobId);
-    end;
-    DocId := ExistingDocId;
-  end;
-
-  N := BuildChunks(Body, DocId, NewChunks);
-  Store.ListChunks(DocId, OldChunks);
-
   try
     Store.BeginWrite;
     try
       if AReq.Kind = 'file' then
-        Store.UpsertSource(SourceId, 'file', Loc)
+        Store.UpsertSource(SourceId, 'file', Loc, '{}')
       else
-        Store.UpsertSource(SourceId, 'text', 'text');
-      Store.UpsertDocument(DocId, SourceId, Title, Loc, DocHash);
-
-      for I := 0 to N - 1 do begin
-        if not Store.GetJob(JobId, Job) then Break;
-        if Job.Cancelled or (Job.Status = 'cancelled') then begin
+        Store.UpsertSource(SourceId, 'text', 'text', '{}');
+      if not PersistDocument(Store, JobId, SourceId, DocId, Loc, Title, Body, ErrMsg) then begin
+        if SameText(ErrMsg, 'cancelled') then begin
           Store.RollbackWrite;
           SetJob(Store, JobId, 'cancelled', '', SourceId, True);
           Exit(JobId);
         end;
-        NewRow := NewChunks[I];
-        Wrote := False;
-        if ChunkByIndex(OldChunks, NewRow.ChunkIndex, OldRow) then begin
-          if OldRow.ContentHash = NewRow.ContentHash then
-            Continue;
-          ChunkId := Store.UpsertChunk(NewRow);
-          Store.DeleteEmbeddingsForChunk(ChunkId);
-          Wrote := True;
-        end else begin
-          Store.UpsertChunk(NewRow);
-          Wrote := True;
-        end;
-        if Wrote then;
+        raise Exception.Create(ErrMsg);
       end;
-
-      for I := 0 to High(OldChunks) do begin
-        if OldChunks[I].ChunkIndex >= N then begin
-          Store.DeleteEmbeddingsForChunk(OldChunks[I].Id);
-          Store.DeleteChunk(OldChunks[I].Id);
-        end;
-      end;
-
       Store.CommitWrite;
       SetJob(Store, JobId, 'done', '', SourceId, False);
     except
