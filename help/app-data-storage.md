@@ -1,48 +1,61 @@
 # Application data storage
 
-LazyCodingAgent keeps application settings and the workspace registry in a SQLite database under your user config area.
+LazyCodingAgent stores application settings, syntax schemes, and chat in SQLite files under your user config area. Project source, project rules, and plan files stay in the project folder.
 
 ## Location
 
-On a typical Linux setup:
+The config root is the directory Lazarus `GetAppConfigDir(False)` returns, plus a `lazycodingagent` subfolder.
 
-- Database: `~/.config/lazycodingagent/lazycodingagent/global.db`
-- Per-workspace databases (when used): `…/lazycodingagent/workspaces/<workspaceId>/workspace.db`
+On a typical Linux setup that is:
 
-The exact config root follows Lazarus `GetAppConfigDir` (under a `lazycodingagent/` subfolder).
+- `~/.config/lazycodingagent/lazycodingagent/global.db`
+- `~/.config/lazycodingagent/lazycodingagent/workspaces/<workspaceId>/workspace.db`
+
+Windows and macOS use the same two relative paths under that config root. The workspace id is letters, digits, `-`, and `_` only.
+
+Shipped User Guide files stay in a `help` folder beside the executable. They are not copied into SQLite.
 
 ## What is stored
 
 In **`global.db`:**
 
-- LLM provider settings and saved model lists
+- Application preferences
+- Workspace registry (the list of workspaces and the active workspace id)
+- LLM provider settings, saved models, and API keys
 - Web search connection settings and API keys
-- MCP plugin connections (`mcp_connections`) and Bearer tokens
+- MCP plugin connections and Bearer tokens
 - Browser automation preferences
-- Workspace registry (list of workspaces and active workspace id)
-- Panel layout and general application preferences
-- Syntax highlighting schemes (`syntax_schemes` table, including the built-in generic scheme)
+- Panel layout
+- Syntax highlighting schemes, including the built-in Generic C-like scheme
 
-In **`workspaces/<workspaceId>/workspace.db`** (one database per workspace id):
+In **`workspaces/<workspaceId>/workspace.db`:**
 
-- Chat sessions, messages, session preferences (including last active session id)
+- Chat sessions and messages for that workspace
+- Session preferences, including the last active session id
+- Per-session permission flags
 
-Older chat data under `…/lazycodingagent/sessions/<workspaceId>.json` and older scheme files under `syntax-schemes/` or `syntax-schemes.json` are **not** imported automatically. New data is stored only in the SQLite databases above.
+These stay on disk and are not stored in SQLite:
 
-## Backing up chat
+- `<project>/.rules/*.md`
+- `<project>/.plan/*.md`
+- Repository source files
 
-1. Quit LazyCodingAgent.
-2. Copy `…/lazycodingagent/workspaces/<workspaceId>/workspace.db` for each workspace whose chat you want to keep.
+Older files named `sessions/<workspaceId>.json`, `syntax-schemes.json`, or `syntax-schemes/<id>.json` are left on disk and are **not** imported. The app does not read them. There is no INI import and no `LAZYCODINGAGENT_LEGACY_STORAGE` switch.
+
+A future hosted knowledge base or brain is not stored in these files.
 
 ## Secrets
 
-API keys and similar secrets are **obfuscated** in the database before they are written, using built-in Free Pascal code (embedded key material, per-secret salt, and Base64 storage). No OpenSSL or other crypto DLL is required for settings. This protects casual inspection of backup files; it does **not** stop someone who has both the application binary and your database file from recovering keys (the app embeds the decryption material).
+API keys and Bearer tokens are written as text that starts with `lca-sec:v2:`. The app obfuscates them with built-in Free Pascal code: a per-secret salt, a keystream built with SHA1, XOR, and Base64. This is not SQLCipher and not AES-256-GCM. It hides values from a casual look at a backup. Anyone who has both the application binary and the database file can recover them.
 
 ## Recovery
 
-If something goes wrong with application settings:
+Quit LazyCodingAgent before you copy or replace a database. Quitting lets SQLite finish its write-ahead log. If `global.db-wal` or `global.db-shm` (or the same sidecars for a `workspace.db`) are present, copy those files together with the `.db` file.
 
-1. Quit LazyCodingAgent.
-2. Restore `global.db` from a backup copy, or remove it to start with empty application settings (your project folders on disk are unchanged).
+To back up:
 
-There is no INI/JSON import path for settings. Back up `global.db` before major upgrades if you rely on saved API keys and workspace list.
+1. Quit the app.
+2. Copy `global.db` (and its `-wal` / `-shm` files if they exist).
+3. Copy `workspaces/<workspaceId>/workspace.db` the same way for each workspace whose chat you want to keep.
+
+To restore settings, quit the app and replace `global.db` with your copy. Deleting `global.db` clears application settings and the workspace list. It does not delete the project folder on disk. To restore chat for one workspace, replace that workspace's `workspace.db` the same way.
