@@ -5,9 +5,10 @@ unit uKnowledgeBackend;
 interface
 
 uses
-  Classes, SysUtils, uRepositoryInterfaces;
+  Classes, SysUtils, uRepositoryInterfaces, uRemoteHttp;
 
 function CreateKnowledgeBackend: IKnowledgeBackend;
+function CreateKnowledgeBackendForTest(ALocal: IKnowledgeBackend; AHttp: IRemoteHttp): IKnowledgeBackend;
 function FormatExcerptsForPrompt(const AHits: TKnowledgeExcerpts): string;
 { Untrusted evidence for the user turn only. Do not append this string
   to the trusted system prompt. }
@@ -19,7 +20,10 @@ function LimitExcerptsForPrompt(const AHits: TKnowledgeExcerpts;
 implementation
 
 uses
-  uAppDatabase, uEmbeddingProvider;
+  uAppDatabase, uEmbeddingProvider, uUrlSafety, uRemoteKnowledgeBackend;
+
+const
+  S_REMOTE_KNOWLEDGE_DOWN = 'remote knowledge unavailable';
 
 type
   TLocalKnowledgeBackend = class(TInterfacedObject, IKnowledgeBackend)
@@ -31,9 +35,105 @@ type
     procedure ListSources(const AWorkspaceId: string; out AIds, AKinds, AUris: TStringList);
   end;
 
+  TCompositeKnowledgeBackend = class(TInterfacedObject, IKnowledgeBackend)
+  private
+    FLocal: IKnowledgeBackend;
+    FHttp: IRemoteHttp;
+    function ResolveHost(const AHost: string): string;
+    procedure AppendHits(var ADest: TKnowledgeExcerpts; const ASrc: TKnowledgeExcerpts);
+    procedure NoteRemoteFailure(var AError: string);
+  public
+    constructor Create(ALocal: IKnowledgeBackend; AHttp: IRemoteHttp);
+    procedure Search(const AWorkspaceId, AQuery: string; ATopK: Integer;
+      out AHits: TKnowledgeExcerpts; out AError: string);
+    function GetDocumentText(const AWorkspaceId, ADocumentId: string;
+      out AText, ATitle, ALoc, AError: string): Boolean;
+    procedure ListSources(const AWorkspaceId: string; out AIds, AKinds, AUris: TStringList);
+  end;
+
 function CreateKnowledgeBackend: IKnowledgeBackend;
 begin
-  Result := TLocalKnowledgeBackend.Create;
+  Result := TCompositeKnowledgeBackend.Create(TLocalKnowledgeBackend.Create, CreateRemoteHttp);
+end;
+
+function CreateKnowledgeBackendForTest(ALocal: IKnowledgeBackend; AHttp: IRemoteHttp): IKnowledgeBackend;
+begin
+  if ALocal = nil then
+    ALocal := TLocalKnowledgeBackend.Create;
+  Result := TCompositeKnowledgeBackend.Create(ALocal, AHttp);
+end;
+
+constructor TCompositeKnowledgeBackend.Create(ALocal: IKnowledgeBackend; AHttp: IRemoteHttp);
+begin
+  inherited Create;
+  FLocal := ALocal;
+  FHttp := AHttp;
+end;
+
+function TCompositeKnowledgeBackend.ResolveHost(const AHost: string): string;
+begin
+  Result := OsResolveHostsComma(AHost);
+end;
+
+procedure TCompositeKnowledgeBackend.AppendHits(var ADest: TKnowledgeExcerpts;
+  const ASrc: TKnowledgeExcerpts);
+var
+  I, N: Integer;
+begin
+  N := Length(ADest);
+  for I := 0 to High(ASrc) do begin
+    SetLength(ADest, N + 1);
+    ADest[N] := ASrc[I];
+    ADest[N].Untrusted := True;
+    Inc(N);
+  end;
+end;
+
+procedure TCompositeKnowledgeBackend.NoteRemoteFailure(var AError: string);
+begin
+  if Trim(AError) = '' then
+    AError := S_REMOTE_KNOWLEDGE_DOWN
+  else if Pos(S_REMOTE_KNOWLEDGE_DOWN, AError) = 0 then
+    AError := AError + '; ' + S_REMOTE_KNOWLEDGE_DOWN;
+end;
+
+procedure TCompositeKnowledgeBackend.Search(const AWorkspaceId, AQuery: string;
+  ATopK: Integer; out AHits: TKnowledgeExcerpts; out AError: string);
+var
+  Url, Bearer, Reason, RemoteErr: string;
+  LocalHits, RemoteHits: TKnowledgeExcerpts;
+  I: Integer;
+begin
+  AError := '';
+  SetLength(AHits, 0);
+  FLocal.Search(AWorkspaceId, AQuery, ATopK, LocalHits, AError);
+  AHits := LocalHits;
+  if not RemoteEndpointReady('remote.knowledge', Url, Bearer) then
+    Exit;
+  if not UrlIsSafe(Url, @ResolveHost, Reason) then begin
+    NoteRemoteFailure(AError);
+    Exit;
+  end;
+  if not RemoteKnowledgeSearch(FHttp, Url, Bearer, AWorkspaceId, AQuery, ATopK,
+    RemoteHits, RemoteErr) then begin
+    NoteRemoteFailure(AError);
+    Exit;
+  end;
+  AppendHits(AHits, RemoteHits);
+  for I := 0 to High(AHits) do
+    AHits[I].Untrusted := True;
+end;
+
+function TCompositeKnowledgeBackend.GetDocumentText(const AWorkspaceId, ADocumentId: string;
+  out AText, ATitle, ALoc, AError: string): Boolean;
+begin
+  Result := FLocal.GetDocumentText(AWorkspaceId, ADocumentId, AText, ATitle, ALoc, AError);
+end;
+
+procedure TCompositeKnowledgeBackend.ListSources(const AWorkspaceId: string;
+  out AIds, AKinds, AUris: TStringList);
+begin
+  FLocal.ListSources(AWorkspaceId, AIds, AKinds, AUris);
 end;
 
 function LimitExcerptsForPrompt(const AHits: TKnowledgeExcerpts;

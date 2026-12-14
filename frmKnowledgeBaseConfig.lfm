@@ -1,11 +1,11 @@
 object KnowledgeBaseConfigForm: TKnowledgeBaseConfigForm
   Left = 440
-  Height = 560
+  Height = 660
   Top = 100
   Width = 640
   BorderStyle = bsDialog
   Caption = 'Workspace Knowledge Base'
-  ClientHeight = 560
+  ClientHeight = 660
   ClientWidth = 640
   Font.Name = 'Segoe UI'
   Position = poScreenCenter
@@ -278,6 +278,33 @@ object KnowledgeBaseConfigForm: TKnowledgeBaseConfigForm
     Caption = ''
     WordWrap = True
   end
+  object chkRemoteKnowledge: TCheckBox
+    Left = 20
+    Height = 24
+    Top = 488
+    Width = 360
+    Caption = 'Enable remote knowledge'
+    OnChange = chkRemoteKnowledgeChange
+    TabOrder = 6
+  end
+  object edtRemoteKnowledgeUrl: TEdit
+    Left = 20
+    Height = 28
+    Top = 518
+    Width = 600
+    OnChange = edtRemoteKnowledgeUrlChange
+    TabOrder = 7
+    TextHint = 'Remote knowledge POST URL'
+  end
+  object edtRemoteKnowledgeKey: TEdit
+    Left = 20
+    Height = 28
+    Top = 552
+    Width = 600
+    PasswordChar = '*'
+    OnExit = edtRemoteKnowledgeKeyExit
+    TabOrder = 8
+  end
   object memRoadmap: TMemo
     Left = 20
     Height = 180
@@ -292,7 +319,7 @@ object KnowledgeBaseConfigForm: TKnowledgeBaseConfigForm
   object pnlBottom: TPanel
     Left = 0
     Height = 52
-    Top = 508
+    Top = 608
     Width = 640
     Align = alBottom
     BevelOuter = bvNone

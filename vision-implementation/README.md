@@ -25,7 +25,7 @@ Design reference (do not execute from these):
 
 ## NEXT
 
-**[028-task-remote-knowledge-brain.md](028-task-remote-knowledge-brain.md)**
+**none — queue complete**
 
 ## Queue
 
@@ -60,7 +60,7 @@ Design reference (do not execute from these):
 | [x] | 025 | [025-task-brain-schema.md](025-task-brain-schema.md) | `IBrainBackend` and scoped memory tables |
 | [x] | 026 | [026-task-brain-candidates.md](026-task-brain-candidates.md) | Optional async candidates; approve, edit, reject |
 | [x] | 027 | [027-task-brain-retrieval.md](027-task-brain-retrieval.md) | Approved memories only, separate from the system prompt |
-| [ ] | 028 | [028-task-remote-knowledge-brain.md](028-task-remote-knowledge-brain.md) | Remote Knowledge and Brain HTTP clients, local fallback |
+| [x] | 028 | [028-task-remote-knowledge-brain.md](028-task-remote-knowledge-brain.md) | Remote Knowledge and Brain HTTP clients, local fallback |
 
 ## Do not start
 

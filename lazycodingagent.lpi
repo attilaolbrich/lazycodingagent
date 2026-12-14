@@ -740,7 +740,19 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="data\remote\uRemoteHttp.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="data\remote\uRemoteKnowledgeBackend.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="uBrainBackend.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="data\remote\uRemoteBrainBackend.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
@@ -871,7 +883,7 @@
     <SearchPaths>
       <IncludeFiles Value="$(ProjOutDir)"/>
       <Libraries Value="packages\LazySqliteStatic\src"/>
-      <OtherUnitFiles Value="third_party\fpc-openssl3\src;data;data\sqlite"/>
+      <OtherUnitFiles Value="third_party\fpc-openssl3\src;data;data\sqlite;data\remote"/>
       <UnitOutputDirectory Value="lib\$(TargetCPU)-$(TargetOS)"/>
     </SearchPaths>
     <Linking>

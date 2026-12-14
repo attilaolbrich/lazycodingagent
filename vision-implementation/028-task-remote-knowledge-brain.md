@@ -102,14 +102,14 @@ lazbuild lazycodingagent.lpi
 
 ## 11. Done when
 
-- [ ] Disabled flag does not call HTTP.
-- [ ] Remote failure still returns local hits.
-- [ ] Secrets stay out of error strings and are encrypted at rest.
-- [ ] Private base URL is not requested.
-- [ ] Remote hit cannot clear `Untrusted` or grant `write_file`.
-- [ ] Help and README updated.
-- [ ] Checkbox 028 checked.
-- [ ] **NEXT** in [README.md](README.md) is removed or set to `none — queue complete`. Do not start sqlite-vec.
+- [x] Disabled flag does not call HTTP.
+- [x] Remote failure still returns local hits.
+- [x] Secrets stay out of error strings and are encrypted at rest.
+- [x] Private base URL is not requested.
+- [x] Remote hit cannot clear `Untrusted` or grant `write_file`.
+- [x] Help and README updated.
+- [x] Checkbox 028 checked.
+- [x] **NEXT** in [README.md](README.md) is removed or set to `none — queue complete`. Do not start sqlite-vec.
 
 ## 12. Stop
 

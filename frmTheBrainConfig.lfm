@@ -1,11 +1,11 @@
 object TheBrainConfigForm: TTheBrainConfigForm
   Left = 460
-  Height = 596
+  Height = 696
   Top = 120
   Width = 620
   BorderStyle = bsDialog
   Caption = 'The Brain'
-  ClientHeight = 596
+  ClientHeight = 696
   ClientWidth = 620
   Font.Name = 'Segoe UI'
   Position = poScreenCenter
@@ -120,10 +120,37 @@ object TheBrainConfigForm: TTheBrainConfigForm
       TabOrder = 2
     end
   end
+  object chkRemoteBrain: TCheckBox
+    Left = 20
+    Height = 24
+    Top = 408
+    Width = 360
+    Caption = 'Enable remote brain'
+    OnChange = chkRemoteBrainChange
+    TabOrder = 6
+  end
+  object edtRemoteBrainUrl: TEdit
+    Left = 20
+    Height = 28
+    Top = 436
+    Width = 580
+    OnChange = edtRemoteBrainUrlChange
+    TabOrder = 7
+    TextHint = 'Remote brain POST URL'
+  end
+  object edtRemoteBrainKey: TEdit
+    Left = 20
+    Height = 28
+    Top = 468
+    Width = 580
+    PasswordChar = '*'
+    OnExit = edtRemoteBrainKeyExit
+    TabOrder = 8
+  end
   object memRoadmap: TMemo
     Left = 20
-    Height = 132
-    Top = 412
+    Height = 120
+    Top = 504
     Width = 580
     Anchors = [akTop, akLeft, akRight, akBottom]
     ReadOnly = True
@@ -133,7 +160,7 @@ object TheBrainConfigForm: TTheBrainConfigForm
   object pnlBottom: TPanel
     Left = 0
     Height = 52
-    Top = 544
+    Top = 644
     Width = 620
     Align = alBottom
     BevelOuter = bvNone

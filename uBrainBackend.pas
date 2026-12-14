@@ -5,12 +5,13 @@ unit uBrainBackend;
 interface
 
 uses
-  Classes, SysUtils, uRepositoryInterfaces;
+  Classes, SysUtils, uRepositoryInterfaces, uRemoteHttp;
 
 type
   TBrainPromptIdArray = array of string;
 
 function CreateBrainBackend: IBrainBackend;
+function CreateBrainBackendForTest(AHttp: IRemoteHttp): IBrainBackend;
 function FormatMemoriesForPrompt(const ARows: TBrainMemories): string;
 function SelectMemoriesForPrompt(ABackend: IBrainBackend; const AWsId: string;
   AMaxChars: Integer; out AIncludedIds: TBrainPromptIdArray): string;
@@ -19,10 +20,11 @@ function BrainTraceNote(const AIds: TBrainPromptIdArray): string;
 implementation
 
 uses
-  uAppDatabase;
+  uAppDatabase, uUrlSafety, uRemoteBrainBackend;
 
 const
   MAX_BRAIN_MEM_ROWS = 12;
+  S_REMOTE_BRAIN_DOWN = 'remote brain unavailable';
 
 type
   TLocalBrainBackend = class(TInterfacedObject, IBrainBackend)
@@ -38,9 +40,119 @@ type
     procedure Delete(const AWorkspaceId, AId: string);
   end;
 
+  TCompositeBrainBackend = class(TInterfacedObject, IBrainBackend)
+  private
+    FLocal: IBrainBackend;
+    FHttp: IRemoteHttp;
+    function ResolveHost(const AHost: string): string;
+    function RowIdsContains(const ARows: TBrainMemories; const AId: string): Boolean;
+  public
+    constructor Create(AHttp: IRemoteHttp);
+    function Add(const AWorkspaceId: string; const AMemory: TBrainMemory;
+      out AError: string): Boolean;
+    procedure List(const AWorkspaceId, AScope, AStatus: string; out ARows: TBrainMemories);
+    function SetStatus(const AWorkspaceId, AId, AStatus: string; out AError: string): Boolean;
+    function UpdateBody(const AWorkspaceId, AId, ABody: string; out AError: string): Boolean;
+    function Supersede(const AWorkspaceId, AOldId, ANewId: string; out AError: string): Boolean;
+    procedure Delete(const AWorkspaceId, AId: string);
+  end;
+
 function CreateBrainBackend: IBrainBackend;
 begin
-  Result := TLocalBrainBackend.Create;
+  Result := TCompositeBrainBackend.Create(CreateRemoteHttp);
+end;
+
+function CreateBrainBackendForTest(AHttp: IRemoteHttp): IBrainBackend;
+begin
+  Result := TCompositeBrainBackend.Create(AHttp);
+end;
+
+constructor TCompositeBrainBackend.Create(AHttp: IRemoteHttp);
+begin
+  inherited Create;
+  FLocal := TLocalBrainBackend.Create;
+  FHttp := AHttp;
+end;
+
+function TCompositeBrainBackend.ResolveHost(const AHost: string): string;
+begin
+  Result := OsResolveHostsComma(AHost);
+end;
+
+function TCompositeBrainBackend.RowIdsContains(const ARows: TBrainMemories;
+  const AId: string): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 0 to High(ARows) do
+    if SameText(ARows[I].Id, AId) then
+      Exit(True);
+end;
+
+function TCompositeBrainBackend.Add(const AWorkspaceId: string; const AMemory: TBrainMemory;
+  out AError: string): Boolean;
+var
+  Url, Bearer, Reason: string;
+  Mem: TBrainMemory;
+begin
+  Result := FLocal.Add(AWorkspaceId, AMemory, AError);
+  if not Result then
+    Exit;
+  AError := '';
+  if not RemoteEndpointReady('remote.brain', Url, Bearer) then
+    Exit;
+  if not UrlIsSafe(Url, @ResolveHost, Reason) then
+    Exit;
+  Mem := AMemory;
+  if not RemoteBrainAdd(FHttp, Url, Bearer, AWorkspaceId, Mem, AError) then
+    AError := S_REMOTE_BRAIN_DOWN;
+end;
+
+procedure TCompositeBrainBackend.List(const AWorkspaceId, AScope, AStatus: string;
+  out ARows: TBrainMemories);
+var
+  Url, Bearer, Reason: string;
+  RemoteRows: TBrainMemories;
+  I, N: Integer;
+begin
+  FLocal.List(AWorkspaceId, AScope, AStatus, ARows);
+  if not RemoteEndpointReady('remote.brain', Url, Bearer) then
+    Exit;
+  if not UrlIsSafe(Url, @ResolveHost, Reason) then
+    Exit;
+  if not RemoteBrainList(FHttp, Url, Bearer, AWorkspaceId, AScope, AStatus, RemoteRows) then
+    Exit;
+  for I := 0 to High(RemoteRows) do begin
+    if RowIdsContains(ARows, RemoteRows[I].Id) then
+      Continue;
+    N := Length(ARows);
+    SetLength(ARows, N + 1);
+    ARows[N] := RemoteRows[I];
+  end;
+end;
+
+function TCompositeBrainBackend.SetStatus(const AWorkspaceId, AId, AStatus: string;
+  out AError: string): Boolean;
+begin
+  Result := FLocal.SetStatus(AWorkspaceId, AId, AStatus, AError);
+end;
+
+function TCompositeBrainBackend.UpdateBody(const AWorkspaceId, AId, ABody: string;
+  out AError: string): Boolean;
+begin
+  Result := FLocal.UpdateBody(AWorkspaceId, AId, ABody, AError);
+end;
+
+function TCompositeBrainBackend.Supersede(const AWorkspaceId, AOldId, ANewId: string;
+  out AError: string): Boolean;
+begin
+  Result := FLocal.Supersede(AWorkspaceId, AOldId, ANewId, AError);
+end;
+
+procedure TCompositeBrainBackend.Delete(const AWorkspaceId, AId: string);
+begin
+  FLocal.Delete(AWorkspaceId, AId);
 end;
 
 function BrainLearningEnabled(const AWsId: string): Boolean;

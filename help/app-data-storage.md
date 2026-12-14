@@ -46,7 +46,9 @@ These stay on disk and are not stored in SQLite:
 
 Older files named `sessions/<workspaceId>.json`, `syntax-schemes.json`, or `syntax-schemes/<id>.json` are left on disk and are **not** imported. The app does not read them. There is no INI import and no `LAZYCODINGAGENT_LEGACY_STORAGE` switch.
 
-Local Brain memory rows live in `global.db` and `workspace.db` as described above. A future optional hosted Knowledge Base or Brain API would be separate; the app does not extract lessons or inject memories into prompts yet.
+Local Brain memory rows live in `global.db` and `workspace.db` as described above.
+
+Optional **remote knowledge** and **remote brain** HTTP endpoints are configured in **Workspace → Workspace Knowledge Base…** and **Workspace → The Brain…** (`remote.knowledge.*` and `remote.brain.*` in `global.db` `app_settings`). Both default **off**. POST URLs and Bearer tokens are stored like other API keys (`lca-sec:v2:`). If the network fails or the remote service errors, **local** search hits and brain rows still return; the agent is not interrupted by remote errors.
 
 ## Secrets
 

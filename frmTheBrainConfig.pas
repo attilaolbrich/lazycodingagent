@@ -7,7 +7,7 @@ interface
 uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls,
   LcaPaintButton, uAppTypes, LcaTheme, uFutureFeatureFormCommon, uAppDatabase,
-  uBrainBackend, uRepositoryInterfaces;
+  uBrainBackend, uRepositoryInterfaces, uSecurityManager;
 
 type
   { TTheBrainConfigForm }
@@ -23,6 +23,9 @@ type
     btnReviewMemories: TLcaPaintButton;
     btnApprove: TLcaPaintButton;
     btnReject: TLcaPaintButton;
+    chkRemoteBrain: TCheckBox;
+    edtRemoteBrainUrl: TEdit;
+    edtRemoteBrainKey: TEdit;
     memRoadmap: TMemo;
     pnlBottom: TPanel;
     btnClose: TLcaPaintButton;
@@ -32,6 +35,9 @@ type
     procedure lstMemoriesClick(Sender: TObject);
     procedure btnApproveClick(Sender: TObject);
     procedure btnRejectClick(Sender: TObject);
+    procedure chkRemoteBrainChange(Sender: TObject);
+    procedure edtRemoteBrainUrlChange(Sender: TObject);
+    procedure edtRemoteBrainKeyExit(Sender: TObject);
   private
     FTheme: TThemeKind;
     FWorkspaceId: string;
@@ -41,6 +47,8 @@ type
     procedure SetWorkspaceControlsEnabled(AEnabled: Boolean);
     procedure LoadEnableSetting;
     procedure RefreshCandidates;
+    procedure LoadRemoteBrainSettings;
+    procedure ApplyRemoteBrainKeyHint;
   public
     destructor Destroy; override;
     class function Execute(AOwner: TComponent; ATheme: TThemeKind;
@@ -134,12 +142,78 @@ begin
   pnlActions.Color := ThemePalette(ATheme).Surface;
   lblMemories.Font.Color := ThemePalette(ATheme).Text;
   chkEnableBrain.Font.Color := ThemePalette(ATheme).Text;
+  chkRemoteBrain.Font.Color := ThemePalette(ATheme).Text;
   ConfigureThemedListBox(lstMemories, ATheme);
   ConfigureThemedMemo(memCandidateEdit, ATheme);
 end;
 
+procedure TTheBrainConfigForm.ApplyRemoteBrainKeyHint;
+var
+  Stored: string;
+begin
+  edtRemoteBrainKey.Text := '';
+  if TAppDatabase.GlobalSettings.TryGet('remote.brain.api_key', Stored) and
+     (Trim(DecryptSecret(Stored)) <> '') then
+    edtRemoteBrainKey.TextHint := 'saved'
+  else
+    edtRemoteBrainKey.TextHint := '';
+end;
+
+procedure TTheBrainConfigForm.LoadRemoteBrainSettings;
+var
+  V, Url: string;
+begin
+  chkRemoteBrain.OnChange := nil;
+  edtRemoteBrainUrl.OnChange := nil;
+  try
+    TAppDatabase.OpenGlobal;
+    if TAppDatabase.GlobalSettings.TryGet('remote.brain.enabled', V) then
+      chkRemoteBrain.Checked := V = '1'
+    else
+      chkRemoteBrain.Checked := False;
+    Url := '';
+    if TAppDatabase.GlobalSettings.TryGet('remote.brain.url', Url) then
+      edtRemoteBrainUrl.Text := Url
+    else
+      edtRemoteBrainUrl.Text := '';
+    ApplyRemoteBrainKeyHint;
+  finally
+    chkRemoteBrain.OnChange := @chkRemoteBrainChange;
+    edtRemoteBrainUrl.OnChange := @edtRemoteBrainUrlChange;
+  end;
+end;
+
+procedure TTheBrainConfigForm.chkRemoteBrainChange(Sender: TObject);
+begin
+  TAppDatabase.OpenGlobal;
+  if chkRemoteBrain.Checked then
+    TAppDatabase.GlobalSettings.SetString('remote.brain.enabled', '1')
+  else
+    TAppDatabase.GlobalSettings.SetString('remote.brain.enabled', '0');
+end;
+
+procedure TTheBrainConfigForm.edtRemoteBrainUrlChange(Sender: TObject);
+begin
+  TAppDatabase.OpenGlobal;
+  TAppDatabase.GlobalSettings.SetString('remote.brain.url', Trim(edtRemoteBrainUrl.Text));
+end;
+
+procedure TTheBrainConfigForm.edtRemoteBrainKeyExit(Sender: TObject);
+var
+  Plain: string;
+begin
+  Plain := Trim(edtRemoteBrainKey.Text);
+  if Plain = '' then
+    Exit;
+  TAppDatabase.OpenGlobal;
+  TAppDatabase.GlobalSettings.SetString('remote.brain.api_key', EncryptSecret(Plain));
+  edtRemoteBrainKey.Text := '';
+  ApplyRemoteBrainKeyHint;
+end;
+
 procedure TTheBrainConfigForm.FormShow(Sender: TObject);
 begin
+  LoadRemoteBrainSettings;
   lblTitle.Caption := NavigationFutureFeatureTitle(niTheBrain);
   FillFutureFeatureRoadmapMemo(niTheBrain, memRoadmap);
   FCandidateIds := TStringList.Create;

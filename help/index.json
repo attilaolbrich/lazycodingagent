@@ -9,7 +9,7 @@
     "id": "workspace-layout",
     "title": "Workspace layout and panels",
     "file": "workspace-layout.md",
-    "keywords": ["navigation", "layout", "page control", "terminal", "utility", "splitter", "theme", "painted", "scrollbar", "native", "tool error", "tool-errors.log", "roadmap", "future", "multi-agent", "role", "knowledge base", "reindex", "url", "depth", "pdf", "confluence", "execution plans", "tracker", "brain", "remember", "candidate", "approved memory", "supersede", "coming soon", "workspace menu", "setup dialog", "project rules", "tasks and plans", "editor", "markdown", "html preview", "detach", "floating panel", "execution detail", "json", "remove workspace", "workspaces list", "workflow", "run next", "approve", "plan revision", "trace"]
+    "keywords": ["navigation", "layout", "page control", "terminal", "utility", "splitter", "theme", "painted", "scrollbar", "native", "tool error", "tool-errors.log", "roadmap", "future", "multi-agent", "role", "knowledge base", "reindex", "url", "depth", "pdf", "confluence", "execution plans", "tracker", "brain", "remember", "candidate", "approved memory", "supersede", "coming soon", "workspace menu", "setup dialog", "project rules", "tasks and plans", "editor", "markdown", "html preview", "detach", "floating panel", "execution detail", "json", "remove workspace", "workspaces list", "workflow", "run next", "approve", "plan revision", "trace", "remote knowledge", "remote brain"]
   },
   {
     "id": "chat-and-modes",
@@ -27,7 +27,7 @@
     "id": "how-the-agent-works",
     "title": "How the agent works",
     "file": "how-the-agent-works.md",
-    "keywords": ["react", "llm", "loop", "system prompt", "tools", "role", "allow-list", "handoff", "workflow artifact", "workflow", "execution plans", "approve", "run next", "reviewer", "verdict", "plan revision", "educational", "tool error", "debugger", "execution log", "step limit", "max steps", "calling", "follow", "summarize", "context", "truncation", "max tokens", "sandbox", "outside workspace", "path", "project rules", "language", "workspace stack", "replay", "execution trace", "export", "redact", "untrusted", "knowledge excerpt", "search_knowledge", "knowledge", "brain", "remember", "candidate", "approved memory", "supersede"]
+    "keywords": ["react", "llm", "loop", "system prompt", "tools", "role", "allow-list", "handoff", "workflow artifact", "workflow", "execution plans", "approve", "run next", "reviewer", "verdict", "plan revision", "educational", "tool error", "debugger", "execution log", "step limit", "max steps", "calling", "follow", "summarize", "context", "truncation", "max tokens", "sandbox", "outside workspace", "path", "project rules", "language", "workspace stack", "replay", "execution trace", "export", "redact", "untrusted", "knowledge excerpt", "search_knowledge", "knowledge", "brain", "remember", "candidate", "approved memory", "supersede", "remote knowledge", "remote brain"]
   },
   {
     "id": "tools-reference",
@@ -39,7 +39,7 @@
     "id": "app-data-storage",
     "title": "Application data and settings",
     "file": "app-data-storage.md",
-    "keywords": ["sqlite", "database", "backup", "global.db", "workspace.db", "migration", "encrypted", "api key", "config", "settings", "execution trace", "knowledge"]
+    "keywords": ["sqlite", "database", "backup", "global.db", "workspace.db", "migration", "encrypted", "api key", "config", "settings", "execution trace", "knowledge", "remote knowledge", "remote brain"]
   },
   {
     "id": "mcp-plugins",

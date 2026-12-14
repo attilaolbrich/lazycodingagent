@@ -36,6 +36,9 @@ type
     edtConfToken: TEdit;
     memPaste: TMemo;
     lblLastError: TLabel;
+    chkRemoteKnowledge: TCheckBox;
+    edtRemoteKnowledgeUrl: TEdit;
+    edtRemoteKnowledgeKey: TEdit;
     memRoadmap: TMemo;
     pnlBottom: TPanel;
     btnClose: TLcaPaintButton;
@@ -50,6 +53,9 @@ type
     procedure btnCancelClick(Sender: TObject);
     procedure cboSourceTypeChange(Sender: TObject);
     procedure lstSourcesClick(Sender: TObject);
+    procedure chkRemoteKnowledgeChange(Sender: TObject);
+    procedure edtRemoteKnowledgeUrlChange(Sender: TObject);
+    procedure edtRemoteKnowledgeKeyExit(Sender: TObject);
   private
     FTheme: TThemeKind;
     FWorkspaceId: string;
@@ -69,6 +75,8 @@ type
     procedure RefreshSources;
     procedure UpdateActionButtons;
     procedure ApplyConfluenceTokenHint(const ASourceId: string);
+    procedure LoadRemoteKnowledgeSettings;
+    procedure ApplyRemoteKnowledgeKeyHint;
     procedure LoadSelectedConfluenceSource;
     procedure SetNoWorkspaceState;
     procedure StopWorkerAndWait;
@@ -497,6 +505,70 @@ begin
     edtConfToken.TextHint := 'Bearer API token';
 end;
 
+procedure TKnowledgeBaseConfigForm.ApplyRemoteKnowledgeKeyHint;
+var
+  Stored: string;
+begin
+  edtRemoteKnowledgeKey.Text := '';
+  if TAppDatabase.GlobalSettings.TryGet('remote.knowledge.api_key', Stored) and
+     (Trim(DecryptSecret(Stored)) <> '') then
+    edtRemoteKnowledgeKey.TextHint := 'saved'
+  else
+    edtRemoteKnowledgeKey.TextHint := '';
+end;
+
+procedure TKnowledgeBaseConfigForm.LoadRemoteKnowledgeSettings;
+var
+  V, Url: string;
+begin
+  chkRemoteKnowledge.OnChange := nil;
+  edtRemoteKnowledgeUrl.OnChange := nil;
+  try
+    TAppDatabase.OpenGlobal;
+    if TAppDatabase.GlobalSettings.TryGet('remote.knowledge.enabled', V) then
+      chkRemoteKnowledge.Checked := V = '1'
+    else
+      chkRemoteKnowledge.Checked := False;
+    Url := '';
+    if TAppDatabase.GlobalSettings.TryGet('remote.knowledge.url', Url) then
+      edtRemoteKnowledgeUrl.Text := Url
+    else
+      edtRemoteKnowledgeUrl.Text := '';
+    ApplyRemoteKnowledgeKeyHint;
+  finally
+    chkRemoteKnowledge.OnChange := @chkRemoteKnowledgeChange;
+    edtRemoteKnowledgeUrl.OnChange := @edtRemoteKnowledgeUrlChange;
+  end;
+end;
+
+procedure TKnowledgeBaseConfigForm.chkRemoteKnowledgeChange(Sender: TObject);
+begin
+  TAppDatabase.OpenGlobal;
+  if chkRemoteKnowledge.Checked then
+    TAppDatabase.GlobalSettings.SetString('remote.knowledge.enabled', '1')
+  else
+    TAppDatabase.GlobalSettings.SetString('remote.knowledge.enabled', '0');
+end;
+
+procedure TKnowledgeBaseConfigForm.edtRemoteKnowledgeUrlChange(Sender: TObject);
+begin
+  TAppDatabase.OpenGlobal;
+  TAppDatabase.GlobalSettings.SetString('remote.knowledge.url', Trim(edtRemoteKnowledgeUrl.Text));
+end;
+
+procedure TKnowledgeBaseConfigForm.edtRemoteKnowledgeKeyExit(Sender: TObject);
+var
+  Plain: string;
+begin
+  Plain := Trim(edtRemoteKnowledgeKey.Text);
+  if Plain = '' then
+    Exit;
+  TAppDatabase.OpenGlobal;
+  TAppDatabase.GlobalSettings.SetString('remote.knowledge.api_key', EncryptSecret(Plain));
+  edtRemoteKnowledgeKey.Text := '';
+  ApplyRemoteKnowledgeKeyHint;
+end;
+
 procedure TKnowledgeBaseConfigForm.LoadSelectedConfluenceSource;
 var
   Idx: Integer;
@@ -529,6 +601,7 @@ end;
 
 procedure TKnowledgeBaseConfigForm.FormShow(Sender: TObject);
 begin
+  LoadRemoteKnowledgeSettings;
   lblTitle.Caption := NavigationFutureFeatureTitle(niKnowledgeBase);
   cboSourceType.Items.Clear;
   cboSourceType.Items.Add('Markdown or text file');
