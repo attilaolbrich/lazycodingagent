@@ -41,6 +41,7 @@ type
     class function GlobalSyntaxSchemes: ISyntaxSchemeRepository;
     class function ChatSessions(const AWsId: string): IChatSessionRepository;
     class function ExecutionTraces(const AWsId: string): IExecutionTraceRepository;
+    class function ExecutionPlans(const AWsId: string): IExecutionPlanRepository;
     class function IsGlobalOpen: Boolean;
     class function SchemaVersion(AScope: TAppDatabaseScope; const AWsId: string = ''): Integer;
     class function TableExists(AScope: TAppDatabaseScope; const AWsId, ATable: string): Boolean;
@@ -52,7 +53,8 @@ uses
   uSqlite3Embed, uSqliteAppSettingsRepository, uSqliteWorkspaceRegistryRepository,
   uSqliteLlmSettingsRepository, uSqlitePanelLayoutRepository, uSqliteWebSearchRepository,
   uSqliteMcpRepository, uSqliteBrowserReadRepository, uSqliteChatSessionRepository,
-  uSqliteSyntaxSchemeRepository, uSqliteExecutionTraceRepository, uBuiltinSchemeJson;
+  uSqliteSyntaxSchemeRepository, uSqliteExecutionTraceRepository,
+  uSqliteExecutionPlanRepository, uBuiltinSchemeJson;
 
 const
   ENV_DATA_ROOT = 'LAZYCODINGAGENT_DATA_ROOT';
@@ -249,6 +251,46 @@ begin
   SqliteCheck(sqlite3_exec(ADb,
     'CREATE INDEX idx_traces_session ON execution_traces(session_id);', nil, nil, @Err), ADb,
     'workspace idx_traces_session');
+  if Err <> nil then sqlite3_free(Err);
+end;
+
+procedure ExecCreateWorkspaceExecutionPlanTables(ADb: PSqlite3);
+var
+  Err: PAnsiChar;
+begin
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TABLE execution_plans (' +
+    '  id TEXT PRIMARY KEY,' +
+    '  title TEXT NOT NULL,' +
+    '  markdown_dir TEXT NOT NULL,' +
+    '  revision INTEGER NOT NULL DEFAULT 1,' +
+    '  updated_at TEXT NOT NULL' +
+    ');', nil, nil, @Err), ADb, 'workspace execution_plans');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TABLE execution_tasks (' +
+    '  plan_id TEXT NOT NULL,' +
+    '  task_id TEXT NOT NULL,' +
+    '  display_order INTEGER NOT NULL,' +
+    '  title TEXT NOT NULL,' +
+    '  status TEXT NOT NULL CHECK (status IN (' +
+    '    ''pending'',''running'',''blocked'',''awaiting_review'',''completed'',''failed'')),' +
+    '  depends_on_json TEXT NOT NULL DEFAULT ''[]'',' +
+    '  approval_status TEXT NOT NULL DEFAULT ''none''' +
+    '    CHECK (approval_status IN (''none'',''pending'',''approved'')),' +
+    '  evidence_trace_id TEXT NOT NULL DEFAULT '''',' +
+    '  verification_passed INTEGER NOT NULL DEFAULT 0,' +
+    '  blocker TEXT NOT NULL DEFAULT '''',' +
+    '  PRIMARY KEY (plan_id, task_id),' +
+    '  FOREIGN KEY (plan_id) REFERENCES execution_plans(id) ON DELETE CASCADE' +
+    ');', nil, nil, @Err), ADb, 'workspace execution_tasks');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE INDEX idx_tasks_plan_order ON execution_tasks(plan_id, display_order);', nil,
+    nil, @Err), ADb, 'workspace idx_tasks_plan_order');
   if Err <> nil then sqlite3_free(Err);
 end;
 
@@ -477,6 +519,27 @@ begin
       RecordMigration(Db, NextVer);
       Err := nil;
       SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db, 'workspace trace migration commit');
+      if Err <> nil then sqlite3_free(Err);
+    except
+      Err := nil;
+      sqlite3_exec(Db, 'ROLLBACK;', nil, nil, @Err);
+      if Err <> nil then sqlite3_free(Err);
+      raise;
+    end;
+  end;
+  if not QueryTableExists(ADb, 'execution_plans') then
+  begin
+    NextVer := QuerySchemaVersion(ADb) + 1;
+    Err := nil;
+    SqliteCheck(sqlite3_exec(Db, 'BEGIN IMMEDIATE;', nil, nil, @Err), Db,
+      'workspace execution plan migration begin');
+    if Err <> nil then sqlite3_free(Err);
+    try
+      ExecCreateWorkspaceExecutionPlanTables(Db);
+      RecordMigration(Db, NextVer);
+      Err := nil;
+      SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db,
+        'workspace execution plan migration commit');
       if Err <> nil then sqlite3_free(Err);
     except
       Err := nil;
@@ -724,6 +787,20 @@ begin
   if Idx < 0 then
     raise Exception.Create('Workspace database is not open: ' + Id);
   Result := TSqliteExecutionTraceRepository.Create(PSqlite3(Pointer(GWorkspaceDbs.Objects[Idx])));
+end;
+
+class function TAppDatabase.ExecutionPlans(const AWsId: string): IExecutionPlanRepository;
+var
+  Id: string;
+  Idx: Integer;
+begin
+  if GWorkspaceDbs = nil then
+    raise Exception.Create('Workspace database is not open');
+  Id := SanitizeWorkspaceId(AWsId);
+  Idx := GWorkspaceDbs.IndexOf(Id);
+  if Idx < 0 then
+    raise Exception.Create('Workspace database is not open: ' + Id);
+  Result := TSqliteExecutionPlanRepository.Create(PSqlite3(Pointer(GWorkspaceDbs.Objects[Idx])));
 end;
 
 class function TAppDatabase.SchemaVersion(AScope: TAppDatabaseScope; const AWsId: string): Integer;

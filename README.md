@@ -118,7 +118,7 @@ The **interaction model** is a native Lazarus/LCL desktop app (menu bar, docked 
 - [Lazarus IDE](https://www.lazarus-ide.org/)
 - Lazarus Component Library (LCL)
 - Chat history, Markdown file preview, and Help topics use **`TLcaMarkdownView`** — a canvas-painted Markdown subset (no HTML engine).
-- **Embedded SQLite:** vendored amalgamation in [`third_party/sqlite/`](third_party/sqlite/), static link via [`LazySqliteStatic`](packages/LazySqliteStatic/) — no system `libsqlite3` at runtime. App settings, workspace registry, and syntax highlighting schemes use `global.db`; chat sessions and messages use per-workspace `workspaces/<wsId>/workspace.db`, which also stores redacted execution traces. Legacy `sessions/*.json` and `syntax-schemes*.json` files on disk are not imported. See [`future-plan/Lazarus_Embedded_Storage_and_Vector_Plan.md`](future-plan/Lazarus_Embedded_Storage_and_Vector_Plan.md) and [`future-plan/sqlite/README.md`](future-plan/sqlite/README.md).
+- **Embedded SQLite:** vendored amalgamation in [`third_party/sqlite/`](third_party/sqlite/), static link via [`LazySqliteStatic`](packages/LazySqliteStatic/) — no system `libsqlite3` at runtime. App settings, workspace registry, and syntax highlighting schemes use `global.db`; chat sessions and messages use per-workspace `workspaces/<wsId>/workspace.db`, which also stores redacted execution traces and execution-plan task status (with a markdown copy under `<workspace>/.plan/execution/<planId>/progress.md`). Legacy `sessions/*.json` and `syntax-schemes*.json` files on disk are not imported. See [`future-plan/Lazarus_Embedded_Storage_and_Vector_Plan.md`](future-plan/Lazarus_Embedded_Storage_and_Vector_Plan.md) and [`future-plan/sqlite/README.md`](future-plan/sqlite/README.md).
 - **Application data:** where settings, schemes, and chat are stored, and how to back them up, is in [`help/app-data-storage.md`](help/app-data-storage.md) (Help → User Guide, topic “Application data and settings”).
 
 ---
@@ -404,7 +404,7 @@ Tool messages returned to the LLM are **JSON strings**. Failures include an `err
 
 ### Running tool integration tests
 
-[`tests/run_tests.sh`](tests/run_tests.sh) / [`.bat`](tests/run_tests.bat) compile tool-driver tests, run **`tests/test_help_index`** against `help/index.json`, and when `lazbuild` is on `PATH`, run **`tests/test_app_database`**, **`tests/test_trace_replay`**, **`tests/test_trace_export`**, and **`tests/test_chat_sessions`** (SQLite: global schema v4, workspace schema v2 with chat tables and execution traces, trace replay and scrubbed export, syntax schemes seed, chat round-trip).
+[`tests/run_tests.sh`](tests/run_tests.sh) / [`.bat`](tests/run_tests.bat) compile tool-driver tests, run **`tests/test_help_index`** against `help/index.json`, and when `lazbuild` is on `PATH`, run **`tests/test_app_database`**, **`tests/test_trace_replay`**, **`tests/test_trace_export`**, **`tests/test_execution_plans`**, and **`tests/test_chat_sessions`** (SQLite: global schema v4, workspace schema v3 with chat tables, execution traces, and execution plans, trace replay and scrubbed export, execution-plan repository and progress markdown, syntax schemes seed, chat round-trip).
 
 ### Manual check: parallel chat sessions
 

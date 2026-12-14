@@ -33,7 +33,7 @@ Icons are tooltipped; the active rail button stays **down** (speed-button group)
 
 ## Roadmap setup dialogs (Workspace menu)
 
-Four planned capabilities open as **modal setup dialogs** from the **Workspace** menu (same pattern as **Project Rules**). Each dialog shows a **COMING SOON** banner, disabled preview controls, and a read-only roadmap list. Nothing is saved and no backend runs yet.
+Four planned capabilities open as **modal setup dialogs** from the **Workspace** menu (same pattern as **Project Rules**). Each dialog shows a **COMING SOON** banner, disabled preview controls, and a read-only roadmap list. Nothing is saved and no backend runs yet (execution-plan rows can already live in the workspace database with a markdown copy under `.plan/execution/`; **Workspace → Execution Plans…** is still a Coming Soon preview and does not show or save real tasks).
 
 | Menu item | Purpose |
 | --- | --- |

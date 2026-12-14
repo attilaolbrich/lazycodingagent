@@ -191,6 +191,34 @@ type
     function LatestTraceId(const ASessionId: string): string;
   end;
 
+  TExecutionTaskRow = record
+    PlanId: string;
+    TaskId: string;
+    DisplayOrder: Integer;
+    Title: string;
+    Status: string;
+    DependsOnJson: string;
+    ApprovalStatus: string;
+    EvidenceTraceId: string;
+    VerificationPassed: Boolean;
+    Blocker: string;
+  end;
+  TExecutionTaskRows = array of TExecutionTaskRow;
+
+  IExecutionPlanRepository = interface
+    ['{E2B5C7D9-1A83-4C66-9B20-4C7E8F3D0152}']
+    procedure UpsertPlan(const AId, ATitle, AMarkdownDir: string);
+    procedure UpsertTask(const ATask: TExecutionTaskRow);
+    procedure ListTasks(const APlanId: string; out ATasks: TExecutionTaskRows);
+    function MarkCompleted(const APlanId, ATaskId: string): Boolean;
+    procedure SetStatus(const APlanId, ATaskId, AStatus, ABlocker: string);
+    procedure SetVerification(const APlanId, ATaskId: string; APassed: Boolean);
+    procedure SetApproval(const APlanId, ATaskId, AApproval: string);
+    procedure SetEvidence(const APlanId, ATaskId, ATraceId: string);
+    function NextEligibleTaskId(const APlanId: string): string;
+    procedure ReconcileAfterRestart(const APlanId: string);
+  end;
+
 implementation
 
 end.

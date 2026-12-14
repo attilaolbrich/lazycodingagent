@@ -32,6 +32,8 @@ begin
       Fail('Global database must not have messages table');
     if TAppDatabase.TableExists(adsGlobal, '', 'execution_traces') then
       Fail('Global database must not have execution_traces table');
+    if TAppDatabase.TableExists(adsGlobal, '', 'execution_plans') then
+      Fail('Global database must not have execution_plans table');
     TAppDatabase.GlobalSettings.SetString('m0.probe', Probe);
   finally
     TAppDatabase.CloseGlobal;
@@ -61,8 +63,8 @@ begin
   TAppDatabase.SetConfigRootOverride(TempDataRoot);
   TAppDatabase.OpenWorkspace(WsId);
   try
-    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 2 then
-      Fail('Expected schema version 2 on workspace database');
+    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 3 then
+      Fail('Expected schema version 3 on workspace database');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'sessions') then
       Fail('Workspace missing sessions table');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'messages') then
@@ -73,6 +75,10 @@ begin
       Fail('Workspace missing execution_traces table');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'execution_trace_entries') then
       Fail('Workspace missing execution_trace_entries table');
+    if not TAppDatabase.TableExists(adsWorkspace, WsId, 'execution_plans') then
+      Fail('Workspace missing execution_plans table');
+    if not TAppDatabase.TableExists(adsWorkspace, WsId, 'execution_tasks') then
+      Fail('Workspace missing execution_tasks table');
     if TAppDatabase.TableExists(adsWorkspace, WsId, 'workspaces') then
       Fail('Workspace must not have workspaces table');
     if TAppDatabase.TableExists(adsWorkspace, WsId, 'llm_providers') then
@@ -91,7 +97,7 @@ begin
     Fail('workspace.db was not created at ' + DbPath);
   TAppDatabase.OpenWorkspace(WsId);
   try
-    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 2 then
+    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 3 then
       Fail('Workspace schema version mismatch after reopen');
   finally
     TAppDatabase.CloseWorkspace(WsId);
