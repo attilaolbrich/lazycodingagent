@@ -5,7 +5,7 @@ unit uAppDatabase;
 interface
 
 uses
-  Classes, SysUtils, uRepositoryInterfaces;
+  Classes, SysUtils, uRepositoryInterfaces, uEmbeddingProvider;
 
 type
   TAppDatabaseScope = (adsGlobal, adsWorkspace);
@@ -43,6 +43,7 @@ type
     class function ExecutionTraces(const AWsId: string): IExecutionTraceRepository;
     class function ExecutionPlans(const AWsId: string): IExecutionPlanRepository;
     class function KnowledgeStore(const AWsId: string): IKnowledgeStore;
+    class function KnowledgeIndex(const AWsId: string): IKnowledgeIndexRepository;
     class function IsGlobalOpen: Boolean;
     class function SchemaVersion(AScope: TAppDatabaseScope; const AWsId: string = ''): Integer;
     class function TableExists(AScope: TAppDatabaseScope; const AWsId, ATable: string): Boolean;
@@ -55,7 +56,8 @@ uses
   uSqliteLlmSettingsRepository, uSqlitePanelLayoutRepository, uSqliteWebSearchRepository,
   uSqliteMcpRepository, uSqliteBrowserReadRepository, uSqliteChatSessionRepository,
   uSqliteSyntaxSchemeRepository, uSqliteExecutionTraceRepository,
-  uSqliteExecutionPlanRepository, uSqliteKnowledgeStore, uBuiltinSchemeJson;
+  uSqliteExecutionPlanRepository, uSqliteKnowledgeStore, uSqliteKnowledgeIndex,
+  uBuiltinSchemeJson;
 
 const
   ENV_DATA_ROOT = 'LAZYCODINGAGENT_DATA_ROOT';
@@ -938,6 +940,20 @@ begin
   if Idx < 0 then
     raise Exception.Create('Workspace database is not open: ' + Id);
   Result := TSqliteKnowledgeStore.Create(PSqlite3(Pointer(GWorkspaceDbs.Objects[Idx])));
+end;
+
+class function TAppDatabase.KnowledgeIndex(const AWsId: string): IKnowledgeIndexRepository;
+var
+  Id: string;
+  Idx: Integer;
+begin
+  if GWorkspaceDbs = nil then
+    raise Exception.Create('Workspace database is not open');
+  Id := SanitizeWorkspaceId(AWsId);
+  Idx := GWorkspaceDbs.IndexOf(Id);
+  if Idx < 0 then
+    raise Exception.Create('Workspace database is not open: ' + Id);
+  Result := TSqliteKnowledgeIndex.Create(PSqlite3(Pointer(GWorkspaceDbs.Objects[Idx])));
 end;
 
 class function TAppDatabase.SchemaVersion(AScope: TAppDatabaseScope; const AWsId: string): Integer;

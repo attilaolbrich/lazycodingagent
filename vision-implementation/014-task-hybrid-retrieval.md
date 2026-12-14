@@ -114,11 +114,11 @@ One sentence in [`help/how-the-agent-works.md`](../help/how-the-agent-works.md):
 
 ## 11. Done when
 
-- [ ] Known-vector cosine tests pass.
-- [ ] Search returns citations and ignores chunks with no vector.
-- [ ] Dedupe keeps at most two hits per source.
-- [ ] Hostile query does not change the database.
-- [ ] Checkbox 014 checked, **NEXT** is task 015.
+- [x] Known-vector cosine tests pass.
+- [x] Search returns citations and ignores chunks with no vector.
+- [x] Dedupe keeps at most two hits per source.
+- [x] Hostile query does not change the database.
+- [x] Checkbox 014 checked, **NEXT** is task 015.
 
 ## 12. Stop
 

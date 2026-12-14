@@ -41,6 +41,26 @@ function CreateDeterministicEmbedding: IEmbeddingProvider;
 function CreateHttpEmbeddingProvider(const AEndpoint, AApiKey: string;
   ATimeoutMs: Integer): IEmbeddingProvider;
 
+type
+  TKnowledgeHit = record
+    SourceId: string;
+    DocumentId: string;
+    ChunkId: string;
+    Title: string;
+    Loc: string;
+    Excerpt: string;
+    ContentHash: string;
+    Score: Single;
+  end;
+  TKnowledgeHits = array of TKnowledgeHit;
+
+  IKnowledgeIndexRepository = interface
+    ['{C6F901B3-5E27-40AA-DF64-80B2C3714596}']
+    procedure Search(const AQuery: string; AProvider: IEmbeddingProvider;
+      ATopK: Integer; ADedupeBySource: Boolean;
+      out AHits: TKnowledgeHits; out AError: string);
+  end;
+
 implementation
 
 uses

@@ -692,6 +692,14 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="uVectorMath.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="data\sqlite\uSqliteKnowledgeIndex.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="uExecutionPlanPath.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
