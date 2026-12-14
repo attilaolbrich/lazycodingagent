@@ -38,6 +38,7 @@ type
     class function GlobalWebSearch: IWebSearchRepository;
     class function GlobalMcp: IMcpRepository;
     class function GlobalBrowserRead: IBrowserReadRepository;
+    class function GlobalSyntaxSchemes: ISyntaxSchemeRepository;
     class function ChatSessions(const AWsId: string): IChatSessionRepository;
     class function IsGlobalOpen: Boolean;
     class function SchemaVersion(AScope: TAppDatabaseScope; const AWsId: string = ''): Integer;
@@ -49,7 +50,8 @@ implementation
 uses
   uSqlite3Embed, uSqliteAppSettingsRepository, uSqliteWorkspaceRegistryRepository,
   uSqliteLlmSettingsRepository, uSqlitePanelLayoutRepository, uSqliteWebSearchRepository,
-  uSqliteMcpRepository, uSqliteBrowserReadRepository, uSqliteChatSessionRepository;
+  uSqliteMcpRepository, uSqliteBrowserReadRepository, uSqliteChatSessionRepository,
+  uSqliteSyntaxSchemeRepository, uBuiltinSchemeJson;
 
 const
   ENV_DATA_ROOT = 'LAZYCODINGAGENT_DATA_ROOT';
@@ -211,6 +213,9 @@ var
   Db: PSqlite3;
   Ver: Integer;
   Err: PAnsiChar;
+  Stmt: PSqlite3Stmt;
+  SeedJson: AnsiString;
+  RC: Integer;
 begin
   Db := PSqlite3(ADb);
   Ver := QuerySchemaVersion(ADb);
@@ -314,6 +319,53 @@ begin
       ');', nil, nil, @Err), Db, 'migration v3 mcp_connections');
     if Err <> nil then sqlite3_free(Err);
     RecordMigration(Db, 3);
+    Ver := 3;
+  end;
+  if Ver < 4 then
+  begin
+    Err := nil;
+    SqliteCheck(sqlite3_exec(Db, 'BEGIN IMMEDIATE;', nil, nil, @Err), Db, 'migration v4 begin');
+    if Err <> nil then sqlite3_free(Err);
+    try
+      Err := nil;
+      SqliteCheck(sqlite3_exec(Db,
+        'CREATE TABLE syntax_schemes (' +
+        '  id TEXT PRIMARY KEY,' +
+        '  name TEXT NOT NULL,' +
+        '  built_in INTEGER NOT NULL DEFAULT 0,' +
+        '  json_body TEXT NOT NULL,' +
+        '  updated_at TEXT NOT NULL' +
+        ');', nil, nil, @Err), Db, 'migration v4 syntax_schemes');
+      if Err <> nil then sqlite3_free(Err);
+      SeedJson := AnsiString(BuiltinSchemeJson);
+      SqliteCheck(sqlite3_prepare_v2(Db,
+        'INSERT INTO syntax_schemes(id, name, built_in, json_body, updated_at) VALUES(?1,?2,?3,?4,?5)',
+        -1, @Stmt, nil), Db, 'prepare migration v4 seed');
+      try
+        SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString('builtin-generic')), -1, SQLITE_TRANSIENT),
+          Db, 'bind seed id');
+        SqliteCheck(sqlite3_bind_text(Stmt, 2, PAnsiChar(AnsiString('Generic C-like')), -1, SQLITE_TRANSIENT),
+          Db, 'bind seed name');
+        SqliteCheck(sqlite3_bind_int(Stmt, 3, 1), Db, 'bind seed built_in');
+        SqliteCheck(sqlite3_bind_text(Stmt, 4, PAnsiChar(SeedJson), -1, SQLITE_TRANSIENT), Db, 'bind seed json');
+        SqliteCheck(sqlite3_bind_text(Stmt, 5, PAnsiChar(AnsiString('2026-01-01T00:00:00')), -1, SQLITE_TRANSIENT),
+          Db, 'bind seed updated');
+        RC := sqlite3_step(Stmt);
+        if RC <> SQLITE_DONE then
+          SqliteCheck(RC, Db, 'step migration v4 seed');
+      finally
+        sqlite3_finalize(Stmt);
+      end;
+      RecordMigration(Db, 4);
+      Err := nil;
+      SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db, 'migration v4 commit');
+      if Err <> nil then sqlite3_free(Err);
+    except
+      Err := nil;
+      sqlite3_exec(Db, 'ROLLBACK;', nil, nil, @Err);
+      if Err <> nil then sqlite3_free(Err);
+      raise;
+    end;
   end;
 end;
 
@@ -573,6 +625,13 @@ begin
   if GGlobalDb = nil then
     raise Exception.Create('Global database is not open');
   Result := TSqliteBrowserReadRepository.Create(PSqlite3(GGlobalDb));
+end;
+
+class function TAppDatabase.GlobalSyntaxSchemes: ISyntaxSchemeRepository;
+begin
+  if GGlobalDb = nil then
+    raise Exception.Create('Global database is not open');
+  Result := TSqliteSyntaxSchemeRepository.Create(PSqlite3(GGlobalDb));
 end;
 
 class function TAppDatabase.ChatSessions(const AWsId: string): IChatSessionRepository;

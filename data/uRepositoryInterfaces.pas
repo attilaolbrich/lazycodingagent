@@ -137,6 +137,22 @@ type
   end;
   TChatSessionRows = array of TChatSessionRow;
 
+  TSyntaxSchemeRow = record
+    Id: string;
+    Name: string;
+    JsonBody: string;
+    UpdatedAt: string;
+    BuiltIn: Boolean;
+  end;
+  TSyntaxSchemeRows = array of TSyntaxSchemeRow;
+
+  ISyntaxSchemeRepository = interface
+    ['{C8F02B17-6A44-4E29-B1D0-5A7C3E9F2408}']
+    procedure LoadAll(out ARows: TSyntaxSchemeRows);
+    procedure Upsert(const ARow: TSyntaxSchemeRow);
+    function DeleteCustom(const AId: string; out AError: string): Boolean;
+  end;
+
   IChatSessionRepository = interface
     ['{B7E1A9C4-2D55-4F0A-9C31-6E8A0B4D17F2}']
     procedure ListSessions(out ARows: TChatSessionRows);

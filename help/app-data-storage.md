@@ -21,16 +21,13 @@ In **`global.db`:**
 - Browser automation preferences
 - Workspace registry (list of workspaces and active workspace id)
 - Panel layout and general application preferences
+- Syntax highlighting schemes (`syntax_schemes` table, including the built-in generic scheme)
 
 In **`workspaces/<workspaceId>/workspace.db`** (one database per workspace id):
 
 - Chat sessions, messages, session preferences (including last active session id)
 
-**Still on JSON files (until later storage work):**
-
-- Syntax highlighting schemes: `syntax-schemes.json` and related files under `syntax-schemes/`
-
-Older chat data under `…/lazycodingagent/sessions/<workspaceId>.json` is **not** imported automatically. New sessions are stored only in `workspace.db`.
+Older chat data under `…/lazycodingagent/sessions/<workspaceId>.json` and older scheme files under `syntax-schemes/` or `syntax-schemes.json` are **not** imported automatically. New data is stored only in the SQLite databases above.
 
 ## Backing up chat
 

@@ -117,7 +117,7 @@ The **interaction model** is a native Lazarus/LCL desktop app (menu bar, docked 
 - [Lazarus IDE](https://www.lazarus-ide.org/)
 - Lazarus Component Library (LCL)
 - Chat history, Markdown file preview, and Help topics use **`TLcaMarkdownView`** — a canvas-painted Markdown subset (no HTML engine).
-- **Embedded SQLite:** vendored amalgamation in [`third_party/sqlite/`](third_party/sqlite/), static link via [`LazySqliteStatic`](packages/LazySqliteStatic/) — no system `libsqlite3` at runtime. App settings and workspace registry use `global.db`; chat sessions and messages use per-workspace `workspaces/<wsId>/workspace.db` (legacy `sessions/*.json` files are not imported). Syntax schemes still use JSON until a later M1 task. See [`future-plan/Lazarus_Embedded_Storage_and_Vector_Plan.md`](future-plan/Lazarus_Embedded_Storage_and_Vector_Plan.md) and [`future-plan/sqlite/README.md`](future-plan/sqlite/README.md).
+- **Embedded SQLite:** vendored amalgamation in [`third_party/sqlite/`](third_party/sqlite/), static link via [`LazySqliteStatic`](packages/LazySqliteStatic/) — no system `libsqlite3` at runtime. App settings, workspace registry, and syntax highlighting schemes use `global.db`; chat sessions and messages use per-workspace `workspaces/<wsId>/workspace.db`. Legacy `sessions/*.json` and `syntax-schemes*.json` files on disk are not imported. See [`future-plan/Lazarus_Embedded_Storage_and_Vector_Plan.md`](future-plan/Lazarus_Embedded_Storage_and_Vector_Plan.md) and [`future-plan/sqlite/README.md`](future-plan/sqlite/README.md).
 
 ---
 

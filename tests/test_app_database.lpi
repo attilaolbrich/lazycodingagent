@@ -57,6 +57,18 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="..\data\sqlite\uSqliteChatSessionRepository.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="..\data\sqlite\uSqliteSyntaxSchemeRepository.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="..\uBuiltinSchemeJson.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="..\data\sqlite\uSqliteBrowserReadRepository.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

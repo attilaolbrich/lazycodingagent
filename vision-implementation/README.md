@@ -25,7 +25,7 @@ Design reference (do not execute from these):
 
 ## NEXT
 
-**[003-task-syntax-scheme-repository.md](003-task-syntax-scheme-repository.md)**
+**[004-task-storage-help.md](004-task-storage-help.md)**
 
 ## Queue
 
@@ -35,7 +35,7 @@ Design reference (do not execute from these):
 | [x] | — | (already shipped) | Workspace menu Coming Soon dialogs: Multi-Agent, Execution Plans, Knowledge Base, The Brain |
 | [x] | 001 | [001-task-workspace-chat-schema.md](001-task-workspace-chat-schema.md) | Split global vs workspace migrations; chat tables on `workspace.db` |
 | [x] | 002 | [002-task-chat-session-repository.md](002-task-chat-session-repository.md) | `uChatSessionStore` reads and writes SQLite only |
-| [ ] | 003 | [003-task-syntax-scheme-repository.md](003-task-syntax-scheme-repository.md) | Syntax schemes in `global.db` |
+| [x] | 003 | [003-task-syntax-scheme-repository.md](003-task-syntax-scheme-repository.md) | Syntax schemes in `global.db` |
 | [ ] | 004 | [004-task-storage-help.md](004-task-storage-help.md) | User Guide and README match the SQLite layout |
 | [ ] | 005 | [005-task-trace-schema.md](005-task-trace-schema.md) | Redacted execution-trace tables and repository |
 | [ ] | 006 | [006-task-trace-persist-and-replay.md](006-task-trace-persist-and-replay.md) | Persist traces and replay them with no model or tool call |
