@@ -322,6 +322,38 @@ type
     procedure ListSources(const AWorkspaceId: string; out AIds, AKinds, AUris: TStringList);
   end;
 
+  TBrainMemory = record
+    Id: string;
+    Scope: string;
+    MemType: string;
+    Body: string;
+    EvidenceTraceId: string;
+    Confidence: Double;
+    Status: string;
+    SupersedesId: string;
+    CreatedAt: string;
+    UpdatedAt: string;
+  end;
+  TBrainMemories = array of TBrainMemory;
+
+  IBrainMemoryRepository = interface
+    ['{A9C4E1D2-5B70-4F18-8C33-0D6E7A91B245}']
+    function Add(const AMemory: TBrainMemory; out AError: string): Boolean;
+    procedure ListByStatus(const AStatus: string; out ARows: TBrainMemories);
+    function SetStatus(const AId, AStatus: string; out AError: string): Boolean;
+    procedure Delete(const AId: string);
+    function ContainsId(const AId: string): Boolean;
+  end;
+
+  IBrainBackend = interface
+    ['{C2F567B9-1483-4600-D5CA-E61729D7ABFC}']
+    function Add(const AWorkspaceId: string; const AMemory: TBrainMemory;
+      out AError: string): Boolean;
+    procedure List(const AWorkspaceId, AScope, AStatus: string; out ARows: TBrainMemories);
+    function SetStatus(const AWorkspaceId, AId, AStatus: string; out AError: string): Boolean;
+    procedure Delete(const AWorkspaceId, AId: string);
+  end;
+
   TAgentRoleRow = record
     Id: string;
     Name: string;

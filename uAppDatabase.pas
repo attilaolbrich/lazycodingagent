@@ -47,6 +47,8 @@ type
     class function KnowledgeIndex(const AWsId: string): IKnowledgeIndexRepository;
     class function AgentRoles(const AWsId: string): IAgentRoleRepository;
     class function WorkflowArtifacts(const AWsId: string): IWorkflowArtifactRepository;
+    class function GlobalBrain: IBrainMemoryRepository;
+    class function WorkspaceBrain(const AWsId: string): IBrainMemoryRepository;
     class function IsGlobalOpen: Boolean;
     class function SchemaVersion(AScope: TAppDatabaseScope; const AWsId: string = ''): Integer;
     class function TableExists(AScope: TAppDatabaseScope; const AWsId, ATable: string): Boolean;
@@ -60,7 +62,8 @@ uses
   uSqliteMcpRepository, uSqliteBrowserReadRepository, uSqliteChatSessionRepository,
   uSqliteSyntaxSchemeRepository, uSqliteExecutionTraceRepository,
   uSqliteExecutionPlanRepository, uSqliteKnowledgeStore, uSqliteKnowledgeIndex,
-  uSqliteAgentRoleRepository, uSqliteWorkflowArtifactRepository, uBuiltinSchemeJson;
+  uSqliteAgentRoleRepository, uSqliteWorkflowArtifactRepository, uSqliteBrainRepository,
+  uBuiltinSchemeJson;
 
 const
   ENV_DATA_ROOT = 'LAZYCODINGAGENT_DATA_ROOT';
@@ -483,6 +486,32 @@ begin
   if Err <> nil then sqlite3_free(Err);
 end;
 
+procedure ExecCreateBrainMemoriesTable(ADb: PSqlite3);
+var
+  Err: PAnsiChar;
+begin
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TABLE IF NOT EXISTS brain_memories (' +
+    '  id TEXT PRIMARY KEY,' +
+    '  scope TEXT NOT NULL CHECK (scope IN (''workspace'',''user'')),' +
+    '  mem_type TEXT NOT NULL CHECK (mem_type IN (''episodic'',''semantic'',''procedural'')),' +
+    '  body TEXT NOT NULL,' +
+    '  evidence_trace_id TEXT NOT NULL DEFAULT '''',' +
+    '  confidence REAL NOT NULL DEFAULT 0,' +
+    '  status TEXT NOT NULL CHECK (status IN (''candidate'',''approved'',''rejected'',''superseded'')),' +
+    '  supersedes_id TEXT NOT NULL DEFAULT '''',' +
+    '  created_at TEXT NOT NULL,' +
+    '  updated_at TEXT NOT NULL' +
+    ');', nil, nil, @Err), ADb, 'brain_memories');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE INDEX IF NOT EXISTS idx_brain_status ON brain_memories(status, mem_type);',
+    nil, nil, @Err), ADb, 'idx_brain_status');
+  if Err <> nil then sqlite3_free(Err);
+end;
+
 class procedure TAppDatabase.RunGlobalMigrations(ADb: Pointer);
 var
   Db: PSqlite3;
@@ -634,6 +663,26 @@ begin
       RecordMigration(Db, 4);
       Err := nil;
       SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db, 'migration v4 commit');
+      if Err <> nil then sqlite3_free(Err);
+    except
+      Err := nil;
+      sqlite3_exec(Db, 'ROLLBACK;', nil, nil, @Err);
+      if Err <> nil then sqlite3_free(Err);
+      raise;
+    end;
+    Ver := 4;
+  end;
+  Ver := QuerySchemaVersion(ADb);
+  if Ver < 5 then
+  begin
+    Err := nil;
+    SqliteCheck(sqlite3_exec(Db, 'BEGIN IMMEDIATE;', nil, nil, @Err), Db, 'migration v5 begin');
+    if Err <> nil then sqlite3_free(Err);
+    try
+      ExecCreateBrainMemoriesTable(Db);
+      RecordMigration(Db, 5);
+      Err := nil;
+      SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db, 'migration v5 commit');
       if Err <> nil then sqlite3_free(Err);
     except
       Err := nil;
@@ -828,6 +877,27 @@ begin
       Err := nil;
       SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db,
         'workspace trace context migration commit');
+      if Err <> nil then sqlite3_free(Err);
+    except
+      Err := nil;
+      sqlite3_exec(Db, 'ROLLBACK;', nil, nil, @Err);
+      if Err <> nil then sqlite3_free(Err);
+      raise;
+    end;
+  end;
+  if not QueryTableExists(ADb, 'brain_memories') then
+  begin
+    NextVer := QuerySchemaVersion(ADb) + 1;
+    Err := nil;
+    SqliteCheck(sqlite3_exec(Db, 'BEGIN IMMEDIATE;', nil, nil, @Err), Db,
+      'workspace brain migration begin');
+    if Err <> nil then sqlite3_free(Err);
+    try
+      ExecCreateBrainMemoriesTable(Db);
+      RecordMigration(Db, NextVer);
+      Err := nil;
+      SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db,
+        'workspace brain migration commit');
       if Err <> nil then sqlite3_free(Err);
     except
       Err := nil;
@@ -1174,6 +1244,28 @@ begin
   if Idx < 0 then
     raise Exception.Create('Workspace database is not open: ' + Id);
   Result := TSqliteWorkflowArtifactRepository.Create(PSqlite3(Pointer(GWorkspaceDbs.Objects[Idx])));
+end;
+
+class function TAppDatabase.GlobalBrain: IBrainMemoryRepository;
+begin
+  if GGlobalDb = nil then
+    raise Exception.Create('Global database is not open');
+  Result := TSqliteBrainRepository.Create(PSqlite3(GGlobalDb), 'user');
+end;
+
+class function TAppDatabase.WorkspaceBrain(const AWsId: string): IBrainMemoryRepository;
+var
+  Id: string;
+  Idx: Integer;
+begin
+  if GWorkspaceDbs = nil then
+    raise Exception.Create('Workspace database is not open');
+  Id := SanitizeWorkspaceId(AWsId);
+  Idx := GWorkspaceDbs.IndexOf(Id);
+  if Idx < 0 then
+    raise Exception.Create('Workspace database is not open: ' + Id);
+  Result := TSqliteBrainRepository.Create(PSqlite3(Pointer(GWorkspaceDbs.Objects[Idx])),
+    'workspace');
 end;
 
 class function TAppDatabase.SchemaVersion(AScope: TAppDatabaseScope; const AWsId: string): Integer;

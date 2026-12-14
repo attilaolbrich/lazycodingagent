@@ -700,6 +700,10 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="data\sqlite\uSqliteBrainRepository.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="uWorkflowHandoff.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
@@ -733,6 +737,10 @@
       </Unit>
       <Unit>
         <Filename Value="uKnowledgeBackend.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="uBrainBackend.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>

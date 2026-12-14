@@ -27,8 +27,8 @@ begin
   TAppDatabase.SetConfigRootOverride(TempDataRoot);
   TAppDatabase.OpenWorkspace(WsId);
   try
-    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 7 then
-      Fail('Expected workspace schema version 7');
+    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 8 then
+      Fail('Expected workspace schema version 8');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'agent_roles') then
       Fail('Workspace missing agent_roles table');
     Roles := TAppDatabase.AgentRoles(WsId);

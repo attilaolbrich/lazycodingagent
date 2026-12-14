@@ -27,6 +27,7 @@ In **`global.db`:**
 - Browser automation preferences
 - Panel layout
 - Syntax highlighting schemes, including the built-in Generic C-like scheme
+- Brain memories with **`scope=user`** (user-level preferences and lessons for all workspaces on this machine)
 
 In **`workspaces/<workspaceId>/workspace.db`:**
 
@@ -35,6 +36,7 @@ In **`workspaces/<workspaceId>/workspace.db`:**
 - Per-session permission flags
 - Redacted execution traces for that workspace (prompts, tool calls, and assistant text already redacted before they are stored).
 - A local knowledge index (sources, documents, text chunks, and full-text search) when the workspace schema includes it. Local Markdown and plain-text files under the workspace, pasted text, scoped `http`/`https` pages, local PDFs with a text layer, and Confluence pages (via Workspace Knowledge Base) can be indexed into this database. Confluence Bearer tokens live in `global.db` `app_settings` under `confluence.token.<sourceId>`, not in `knowledge_sources.config_json`. Optional embeddings are numeric indexes stored as float32 blobs in the same database; the default offline provider does not use the network, and vectors are not encrypted.
+- Brain memories with **`scope=workspace`** for that project only. User-level and workspace-level Brain rows are not copied into each other’s database files.
 
 These stay on disk and are not stored in SQLite:
 
@@ -44,7 +46,7 @@ These stay on disk and are not stored in SQLite:
 
 Older files named `sessions/<workspaceId>.json`, `syntax-schemes.json`, or `syntax-schemes/<id>.json` are left on disk and are **not** imported. The app does not read them. There is no INI import and no `LAZYCODINGAGENT_LEGACY_STORAGE` switch.
 
-A future hosted knowledge base or brain is not stored in these files.
+Local Brain memory rows live in `global.db` and `workspace.db` as described above. A future optional hosted Knowledge Base or Brain API would be separate; the app does not extract lessons or inject memories into prompts yet.
 
 ## Secrets
 

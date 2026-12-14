@@ -24,8 +24,8 @@ begin
   TAppDatabase.SetConfigRootOverride(TempDataRoot);
   TAppDatabase.OpenGlobal;
   try
-    if TAppDatabase.SchemaVersion(adsGlobal) <> 4 then
-      Fail('Expected schema version 4 on global database');
+    if TAppDatabase.SchemaVersion(adsGlobal) <> 5 then
+      Fail('Expected schema version 5 on global database');
     if TAppDatabase.TableExists(adsGlobal, '', 'sessions') then
       Fail('Global database must not have sessions table');
     if TAppDatabase.TableExists(adsGlobal, '', 'messages') then
@@ -36,6 +36,8 @@ begin
       Fail('Global database must not have execution_plans table');
     if TAppDatabase.TableExists(adsGlobal, '', 'chunks') then
       Fail('Global database must not have chunks table');
+    if not TAppDatabase.TableExists(adsGlobal, '', 'brain_memories') then
+      Fail('Global missing brain_memories table');
     TAppDatabase.GlobalSettings.SetString('m0.probe', Probe);
   finally
     TAppDatabase.CloseGlobal;
@@ -49,7 +51,7 @@ begin
       Fail('m0.probe missing after reopen');
     if ReadBack <> Probe then
       Fail('m0.probe value mismatch after reopen');
-    if TAppDatabase.SchemaVersion(adsGlobal) <> 4 then
+    if TAppDatabase.SchemaVersion(adsGlobal) <> 5 then
       Fail('Schema version mismatch after reopen');
   finally
     TAppDatabase.CloseGlobal;
@@ -65,7 +67,7 @@ begin
   TAppDatabase.SetConfigRootOverride(TempDataRoot);
   TAppDatabase.OpenWorkspace(WsId);
   try
-    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 7 then
+    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 8 then
       Fail('Expected schema version 7 on workspace database');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'sessions') then
       Fail('Workspace missing sessions table');
@@ -97,6 +99,8 @@ begin
       Fail('Workspace missing agent_roles table');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'workflow_artifacts') then
       Fail('Workspace missing workflow_artifacts table');
+    if not TAppDatabase.TableExists(adsWorkspace, WsId, 'brain_memories') then
+      Fail('Workspace missing brain_memories table');
     if TAppDatabase.TableExists(adsWorkspace, WsId, 'workspaces') then
       Fail('Workspace must not have workspaces table');
     if TAppDatabase.TableExists(adsWorkspace, WsId, 'llm_providers') then
@@ -115,7 +119,7 @@ begin
     Fail('workspace.db was not created at ' + DbPath);
   TAppDatabase.OpenWorkspace(WsId);
   try
-    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 7 then
+    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 8 then
       Fail('Workspace schema version mismatch after reopen');
   finally
     TAppDatabase.CloseWorkspace(WsId);

@@ -115,10 +115,10 @@ lazbuild tests/test_brain_schema.lpi && tests/test_brain_schema
 
 ## 11. Done when
 
-- [ ] Workspace A and B are isolated.
-- [ ] User memory is not duplicated into the workspace table.
-- [ ] Invalid status does not insert.
-- [ ] Checkbox 025 checked, **NEXT** is task 026.
+- [x] Workspace A and B are isolated.
+- [x] User memory is not duplicated into the workspace table.
+- [x] Invalid status does not insert.
+- [x] Checkbox 025 checked, **NEXT** is task 026.
 
 ## 12. Stop
 
