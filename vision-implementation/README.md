@@ -25,7 +25,7 @@ Design reference (do not execute from these):
 
 ## NEXT
 
-**[009-task-execution-plan-tracker-ui.md](009-task-execution-plan-tracker-ui.md)**
+**[010-task-plan-resume.md](010-task-plan-resume.md)**
 
 ## Queue
 
@@ -41,7 +41,7 @@ Design reference (do not execute from these):
 | [x] | 006 | [006-task-trace-persist-and-replay.md](006-task-trace-persist-and-replay.md) | Persist traces and replay them with no model or tool call |
 | [x] | 007 | [007-task-trace-export.md](007-task-trace-export.md) | Sanitized trace export |
 | [x] | 008 | [008-task-execution-plan-model.md](008-task-execution-plan-model.md) | Plan and task records; SQLite owns status |
-| [ ] | 009 | [009-task-execution-plan-tracker-ui.md](009-task-execution-plan-tracker-ui.md) | Execution Plans dialog shows the real tracker |
+| [x] | 009 | [009-task-execution-plan-tracker-ui.md](009-task-execution-plan-tracker-ui.md) | Execution Plans dialog shows the real tracker |
 | [ ] | 010 | [010-task-plan-resume.md](010-task-plan-resume.md) | Restart reconciles running tasks without re-running tools |
 | [ ] | 011 | [011-task-knowledge-schema.md](011-task-knowledge-schema.md) | RAG tables and FTS5 |
 | [ ] | 012 | [012-task-knowledge-local-ingest.md](012-task-knowledge-local-ingest.md) | Ingest local markdown, txt, and pasted text |

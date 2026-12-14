@@ -9,7 +9,7 @@
     "id": "workspace-layout",
     "title": "Workspace layout and panels",
     "file": "workspace-layout.md",
-    "keywords": ["navigation", "layout", "page control", "terminal", "utility", "splitter", "theme", "painted", "scrollbar", "native", "tool error", "tool-errors.log", "roadmap", "future", "multi-agent", "knowledge base", "execution plans", "brain", "coming soon", "workspace menu", "setup dialog", "project rules", "tasks and plans", "editor", "markdown", "html preview", "detach", "floating panel", "execution detail", "json", "remove workspace", "workspaces list"]
+    "keywords": ["navigation", "layout", "page control", "terminal", "utility", "splitter", "theme", "painted", "scrollbar", "native", "tool error", "tool-errors.log", "roadmap", "future", "multi-agent", "knowledge base", "execution plans", "tracker", "brain", "coming soon", "workspace menu", "setup dialog", "project rules", "tasks and plans", "editor", "markdown", "html preview", "detach", "floating panel", "execution detail", "json", "remove workspace", "workspaces list"]
   },
   {
     "id": "chat-and-modes",

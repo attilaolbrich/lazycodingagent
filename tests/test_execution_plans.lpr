@@ -192,7 +192,42 @@ begin
   end;
 end;
 
+procedure TestListPlansOrder;
+const
+  WsId = 'test-ws-plans-list';
+var
+  Repo: IExecutionPlanRepository;
+  Ids, Titles: TStringList;
+begin
+  TAppDatabase.SetConfigRootOverride(TempDataRoot);
+  TAppDatabase.OpenWorkspace(WsId);
+  try
+    Repo := TAppDatabase.ExecutionPlans(WsId);
+    Repo.UpsertPlan('planA', 'Older', '.plan/execution/planA');
+    Sleep(1100);
+    Repo.UpsertPlan('planB', 'Newer', '.plan/execution/planB');
+    Ids := TStringList.Create;
+    Titles := TStringList.Create;
+    try
+      Repo.ListPlans(Ids, Titles);
+      if Ids.Count <> 2 then
+        Fail('Expected 2 plans, got ' + IntToStr(Ids.Count));
+      if (Ids[0] <> 'planB') or (Titles[0] <> 'Newer') then
+        Fail('First plan should be planB/Newer');
+      if (Ids[1] <> 'planA') or (Titles[1] <> 'Older') then
+        Fail('Second plan should be planA/Older');
+    finally
+      Titles.Free;
+      Ids.Free;
+    end;
+  finally
+    TAppDatabase.CloseWorkspace(WsId);
+    TAppDatabase.ClearConfigRootOverride;
+  end;
+end;
+
 begin
   TestExecutionPlanFlow;
+  TestListPlansOrder;
   WriteLn('Execution plan tests passed.');
 end.

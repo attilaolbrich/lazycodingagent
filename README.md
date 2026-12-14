@@ -83,6 +83,7 @@ The **interaction model** is a native Lazarus/LCL desktop app (menu bar, docked 
 ### 7. Debugging mode and project rules
 - **Debugging Mode** (Settings → Agent Behavior): when enabled, full tool JSON results appear in the chat history; when disabled, only tool errors are shown (successful tool calls stay hidden in chat).
 - **Project Rules** (main menu → Workspace → Project Rules…): edit per-workspace Markdown files under `<workspace>/.rules/*.md`. Combined rule text is injected into the agent system prompt for Ask, Plan, and Agent modes.
+- **Execution Plans** (main menu → Workspace → Execution Plans…): project execution-plan tracker for the active workspace — SQLite owns task status; a markdown copy is written under `<workspace>/.plan/execution/<planId>/progress.md`.
 
 ### 8. Reserved Context & Instructions Panel
 - Dedicated right-side panel for workspace guidelines, coding rules, and instructions context.

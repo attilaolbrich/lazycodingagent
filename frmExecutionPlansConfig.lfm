@@ -10,6 +10,8 @@ object ExecutionPlansConfigForm: TExecutionPlansConfigForm
   Font.Name = 'Segoe UI'
   Position = poScreenCenter
   LCLVersion = '4.8.0.0'
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
   OnShow = FormShow
   object lblTitle: TLabel
     Left = 20
@@ -28,11 +30,12 @@ object ExecutionPlansConfigForm: TExecutionPlansConfigForm
     Top = 48
     Width = 120
     Caption = 'COMING SOON'
+    Visible = False
   end
   object lblSubtitle: TLabel
     Left = 20
     Height = 48
-    Top = 72
+    Top = 48
     Width = 580
     Anchors = [akTop, akLeft, akRight]
     AutoSize = False
@@ -42,61 +45,103 @@ object ExecutionPlansConfigForm: TExecutionPlansConfigForm
   object lblPlans: TLabel
     Left = 20
     Height = 20
-    Top = 128
+    Top = 104
     Width = 100
-    Caption = 'Execution plans'
+    Caption = 'Tasks'
   end
   object lstPlans: TListBox
     Left = 20
-    Height = 140
-    Top = 152
+    Height = 160
+    Top = 128
     Width = 580
     Anchors = [akTop, akLeft, akRight]
-    Enabled = False
     ItemHeight = 0
     TabOrder = 0
+    OnClick = lstPlansClick
+  end
+  object lblBlocker: TLabel
+    Left = 20
+    Height = 36
+    Top = 296
+    Width = 580
+    Anchors = [akTop, akLeft, akRight]
+    AutoSize = False
+    Caption = ''
+    WordWrap = True
   end
   object pnlActions: TPanel
     Left = 20
-    Height = 36
-    Top = 300
+    Height = 72
+    Top = 340
     Width = 580
     Anchors = [akTop, akLeft, akRight]
     BevelOuter = bvNone
-    ClientHeight = 36
+    ClientHeight = 72
     ClientWidth = 580
     TabOrder = 1
+    object cmbPlans: TComboBox
+      Left = 0
+      Height = 24
+      Top = 0
+      Width = 580
+      Anchors = [akTop, akLeft, akRight]
+      ItemHeight = 0
+      Style = csDropDownList
+      TabOrder = 0
+      OnChange = cmbPlansChange
+    end
     object btnNewPlan: TLcaPaintButton
       Cursor = crHandPoint
       Left = 0
       Height = 28
-      Top = 4
+      Top = 32
       Width = 120
       Caption = '+ New plan'
       ButtonRole = tbrPrimary
-      Enabled = False
-      TabOrder = 0
+      OnClick = btnNewPlanClick
+      TabOrder = 1
     end
     object btnOpenTracker: TLcaPaintButton
       Cursor = crHandPoint
       Left = 128
       Height = 28
-      Top = 4
-      Width = 160
-      Caption = 'Open task tracker...'
-      Enabled = False
-      TabOrder = 1
+      Top = 32
+      Width = 120
+      Caption = 'Open evidence'
+      OnClick = btnOpenEvidenceClick
+      TabOrder = 2
+    end
+    object btnRefresh: TLcaPaintButton
+      Cursor = crHandPoint
+      Left = 256
+      Height = 28
+      Top = 32
+      Width = 100
+      Caption = 'Refresh'
+      OnClick = btnRefreshClick
+      TabOrder = 3
+    end
+    object btnApprove: TLcaPaintButton
+      Cursor = crHandPoint
+      Left = 364
+      Height = 28
+      Top = 32
+      Width = 100
+      Caption = 'Approve'
+      OnClick = btnApproveClick
+      TabOrder = 4
     end
   end
   object memRoadmap: TMemo
     Left = 20
-    Height = 160
-    Top = 344
+    Height = 100
+    Top = 420
     Width = 580
     Anchors = [akTop, akLeft, akRight, akBottom]
     ReadOnly = True
     ScrollBars = ssAutoVertical
     TabOrder = 2
+    Visible = False
   end
   object pnlBottom: TPanel
     Left = 0

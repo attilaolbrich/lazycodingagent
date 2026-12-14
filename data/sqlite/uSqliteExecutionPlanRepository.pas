@@ -5,7 +5,7 @@ unit uSqliteExecutionPlanRepository;
 interface
 
 uses
-  uRepositoryInterfaces, uSqlite3Embed;
+  Classes, uRepositoryInterfaces, uSqlite3Embed;
 
 type
   TSqliteExecutionPlanRepository = class(TInterfacedObject, IExecutionPlanRepository)
@@ -17,6 +17,7 @@ type
   public
     constructor Create(ADb: PSqlite3);
     procedure UpsertPlan(const AId, ATitle, AMarkdownDir: string);
+    procedure ListPlans(AIds, ATitles: TStringList);
     procedure UpsertTask(const ATask: TExecutionTaskRow);
     procedure ListTasks(const APlanId: string; out ATasks: TExecutionTaskRows);
     function MarkCompleted(const APlanId, ATaskId: string): Boolean;
@@ -114,6 +115,29 @@ begin
     SqliteCheck(sqlite3_bind_text(Stmt, 4, PAnsiChar(AnsiString(Ts)), -1, SQLITE_TRANSIENT),
       FDb, 'bind updated');
     SqliteStepDone(sqlite3_step(Stmt), FDb, 'upsert plan');
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+end;
+
+procedure TSqliteExecutionPlanRepository.ListPlans(AIds, ATitles: TStringList);
+var
+  Stmt: PSqlite3Stmt;
+begin
+  if AIds <> nil then
+    AIds.Clear;
+  if ATitles <> nil then
+    ATitles.Clear;
+  SqliteCheck(sqlite3_prepare_v2(FDb,
+    'SELECT id, title FROM execution_plans ORDER BY updated_at DESC',
+    -1, @Stmt, nil), FDb, 'prepare list plans');
+  try
+    while sqlite3_step(Stmt) = SQLITE_ROW do begin
+      if AIds <> nil then
+        AIds.Add(ColumnText(Stmt, 0));
+      if ATitles <> nil then
+        ATitles.Add(ColumnText(Stmt, 1));
+    end;
   finally
     sqlite3_finalize(Stmt);
   end;

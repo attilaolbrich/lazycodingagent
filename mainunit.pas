@@ -319,6 +319,7 @@ type
     procedure NavSessionRestore(Sender: TObject; const ASessionId: string);
     procedure NavSessionDelete(Sender: TObject; const ASessionId: string);
     procedure ApplyWorkspaceChatVisibility;
+    procedure OpenPlanEvidence(const ATraceId: string);
 
     function ParsePlanToolSuccess(const AResult: TToolExecutionResult;
       out APath, AContent: string): Boolean;
@@ -2592,9 +2593,35 @@ begin
   TMultiAgentWorkspaceForm.Execute(Self, FState.Theme, FState.WorkspaceName);
 end;
 
+procedure TLazyCodingAgentForm.OpenPlanEvidence(const ATraceId: string);
+var
+  Repo: IExecutionTraceRepository;
+  Log: TAgentExecutionLog;
+begin
+  if not FState.HasActiveWorkspace or (FCurrentSessionId = '') then begin
+    StatusBar1.SimpleText := 'Open a chat session to view the trace';
+    Exit;
+  end;
+  EnsureActiveHub;
+  if not Assigned(FActiveHub) then begin
+    StatusBar1.SimpleText := 'Open a chat session to view the trace';
+    Exit;
+  end;
+  Repo := TAppDatabase.ExecutionTraces(FState.ActiveWorkspaceId);
+  Log := FActiveHub.ExecutionLogFor(FCurrentSessionId);
+  if not Assigned(Log) or not LoadTraceForDisplay(Repo, ATraceId, Log) then begin
+    StatusBar1.SimpleText := 'Saved trace could not be loaded';
+    Exit;
+  end;
+  BindExecutionLogToNav(FCurrentSessionId);
+  if Log.Count > 0 then
+    ShowExecutionLogDetail(Log.Count - 1);
+end;
+
 procedure TLazyCodingAgentForm.MnuWorkspaceExecutionPlansClick(Sender: TObject);
 begin
-  TExecutionPlansConfigForm.Execute(Self, FState.Theme, FState.WorkspaceName);
+  TExecutionPlansConfigForm.Execute(Self, FState.Theme, FState.ActiveWorkspaceId,
+    FState.WorkspaceName, FState.WorkspaceRoot, @OpenPlanEvidence);
 end;
 
 procedure TLazyCodingAgentForm.MnuWorkspaceKnowledgeBaseClick(Sender: TObject);

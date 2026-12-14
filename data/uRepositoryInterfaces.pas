@@ -5,7 +5,7 @@ unit uRepositoryInterfaces;
 interface
 
 uses
-  SysUtils, uAgentTypes;
+  SysUtils, Classes, uAgentTypes;
 
 type
   IAppSettingsRepository = interface
@@ -208,6 +208,7 @@ type
   IExecutionPlanRepository = interface
     ['{E2B5C7D9-1A83-4C66-9B20-4C7E8F3D0152}']
     procedure UpsertPlan(const AId, ATitle, AMarkdownDir: string);
+    procedure ListPlans(AIds, ATitles: TStringList);
     procedure UpsertTask(const ATask: TExecutionTaskRow);
     procedure ListTasks(const APlanId: string; out ATasks: TExecutionTaskRows);
     function MarkCompleted(const APlanId, ATaskId: string): Boolean;
