@@ -7,7 +7,8 @@ interface
 uses
   Classes, SysUtils, SyncObjs, uAppTypes, uAgentTypes, uLlmClient, uAgentTools, uAgentRules,
   uAgentExecutionLog, uAgentToolErrorLog, uChatContextManager, uLlmPromptCacheTypes,
-  uLlmPromptSegments, uLlmToolCalling, uLlmCacheCapabilities, uMcpManager;
+  uLlmPromptSegments, uLlmToolCalling, uLlmCacheCapabilities, uMcpManager,
+  uRepositoryInterfaces, uTraceReplay;
 
 type
   { Event types for UI notification }
@@ -47,6 +48,10 @@ type
     FOnHistoryRepaired: TAgentHistoryRepairedEvent;
     FExecutionLog: TAgentExecutionLog;
     FToolErrorLog: TAgentToolErrorLog;
+    FTraceRepo: IExecutionTraceRepository;
+    FTraceSessionId: string;
+    FTraceId: string;
+    FTraceSaveNotified: Boolean;
 
     FSyncOldState: TAgentState;
     FSyncNewState: TAgentState;
@@ -119,6 +124,8 @@ type
     procedure SyncToolErrorAdded;
     procedure SyncRunFailure;
     procedure NotifyExecutionLogAdded(AEntryIndex: Integer);
+    procedure PersistExecutionEntry(AEntryIndex: Integer);
+    procedure NotifyTraceSaveFailed;
     procedure NotifyToolErrorAdded(AEntryIndex: Integer);
     procedure NotifyRunFailure(const AMessage: string);
     procedure WaitForRunComplete;
@@ -126,6 +133,7 @@ type
     constructor Create(const AWorkspaceRoot: string);
     destructor Destroy; override;
 
+    procedure ConfigureTraceStore(ARepo: IExecutionTraceRepository; const ASessionId: string);
     procedure ClearConversation;
     procedure LoadConversation(const AMessages: TChatMessageArray);
     procedure ExportMessages(out AMessages: TChatMessageArray);
@@ -363,10 +371,47 @@ end;
 
 procedure TAgentEngine.NotifyExecutionLogAdded(AEntryIndex: Integer);
 begin
+  PersistExecutionEntry(AEntryIndex);
   if FInWorkerRun then
     TAgentUiSyncJobs.QueueExecutionLog(Self, AEntryIndex)
   else if Assigned(FOnExecutionLogAdded) then
     FOnExecutionLogAdded(Self, AEntryIndex);
+end;
+
+procedure TAgentEngine.NotifyTraceSaveFailed;
+begin
+  if FTraceSaveNotified then
+    Exit;
+  FTraceSaveNotified := True;
+  if Assigned(FToolErrorLog) then
+    NotifyToolErrorAdded(FToolErrorLog.Add('_trace', '', '', 'Execution trace was not saved',
+      '', False));
+end;
+
+procedure TAgentEngine.PersistExecutionEntry(AEntryIndex: Integer);
+var
+  Err: string;
+begin
+  if (FTraceRepo = nil) or not Assigned(FExecutionLog) then
+    Exit;
+  if FTraceId = '' then
+    try
+      FTraceId := FTraceRepo.StartTrace(FTraceSessionId);
+    except
+      NotifyTraceSaveFailed;
+      Exit;
+    end;
+  if not SaveTraceEntrySafely(FTraceRepo, FTraceId, FExecutionLog.Entry(AEntryIndex), Err) then
+    NotifyTraceSaveFailed;
+end;
+
+procedure TAgentEngine.ConfigureTraceStore(ARepo: IExecutionTraceRepository;
+  const ASessionId: string);
+begin
+  FTraceRepo := ARepo;
+  FTraceSessionId := ASessionId;
+  FTraceId := '';
+  FTraceSaveNotified := False;
 end;
 
 procedure TAgentEngine.SyncToolErrorAdded;
@@ -571,6 +616,8 @@ begin
     FMcp.ClearSession;
   if Assigned(FExecutionLog) then
     FExecutionLog.Clear;
+  FTraceId := '';
+  FTraceSaveNotified := False;
   SetState(asIdle);
 end;
 
@@ -923,6 +970,8 @@ begin
   FSummarizeAttemptsThisRun := 0;
   FLastPromptTokens := 0;
   LlmRecoveryStage := 0;
+  FTraceId := '';
+  FTraceSaveNotified := False;
   try
     ApplyClientSnapshot;
     if Trim(AModel) <> '' then

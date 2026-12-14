@@ -121,7 +121,7 @@ type
 implementation
 
 uses
-  uChatContextManager;
+  uChatContextManager, uAppDatabase;
 
 { TSessionRuntime }
 
@@ -134,6 +134,11 @@ begin
   Engine := TAgentEngine.Create(AWorkspaceRoot);
   Engine.ExecutionLog := ExecutionLog;
   Engine.ToolErrorLog := ToolErrorLog;
+  try
+    Engine.ConfigureTraceStore(TAppDatabase.ExecutionTraces(AWorkspaceId), ASessionId);
+  except
+    Engine.ConfigureTraceStore(nil, ASessionId);
+  end;
 end;
 
 destructor TSessionRuntime.Destroy;

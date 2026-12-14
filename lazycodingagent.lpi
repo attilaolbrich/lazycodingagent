@@ -480,6 +480,10 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="uTraceReplay.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="uChatContextManager.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

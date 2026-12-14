@@ -165,6 +165,7 @@ type
     mnuWorkspaceTheBrain: TMenuItem;
     mnuWorkspaceSepRules: TMenuItem;
     mnuWorkspaceProjectRules: TMenuItem;
+    mnuWorkspaceReplayTrace: TMenuItem;
     mnuAgent: TMenuItem;
     mnuAgentClearHistory: TMenuItem;
     mnuAgentStop: TMenuItem;
@@ -211,6 +212,7 @@ type
     procedure MnuPluginsMcpConnectionsClick(Sender: TObject);
     procedure MnuSettingsOptionsClick(Sender: TObject);
     procedure MnuWorkspaceProjectRulesClick(Sender: TObject);
+    procedure MnuWorkspaceReplayTraceClick(Sender: TObject);
     procedure MnuWorkspaceMultiAgentClick(Sender: TObject);
     procedure MnuWorkspaceExecutionPlansClick(Sender: TObject);
     procedure MnuWorkspaceKnowledgeBaseClick(Sender: TObject);
@@ -440,8 +442,8 @@ uses
   frmSettings, frmNewWorkspace, frmWorkspaceRules, frmSyntaxSchemes, uBrowserManager,
   frmMultiAgentWorkspace, frmExecutionPlansConfig, frmKnowledgeBaseConfig, frmTheBrainConfig,
   uBrowserPermissions, frmBrowserConfirm,
-  frmOpenMarkdown, frmHelp, frmPlanBuildConfirm, frmMcpPlugins, uGlobalConfigBootstrap, uAppDatabase,
-  uLlmToolCalling
+  frmOpenMarkdown, frmHelp, frmPlanBuildConfirm, frmMcpPlugins,   uGlobalConfigBootstrap, uAppDatabase, uRepositoryInterfaces,
+  uTraceReplay, uLlmToolCalling
   {$IFDEF WINDOWS}, Windows{$ENDIF};
 
 function ToolCallingCapsFromState(const AState: TWorkspaceState): TLlmToolCallingCapabilities;
@@ -2550,6 +2552,37 @@ begin
     Exit;
   end;
   TWorkspaceRulesForm.Execute(Self, FState.Theme, FState.WorkspaceRoot);
+end;
+
+procedure TLazyCodingAgentForm.MnuWorkspaceReplayTraceClick(Sender: TObject);
+var
+  Repo: IExecutionTraceRepository;
+  TraceId: string;
+  Log: TAgentExecutionLog;
+begin
+  if not FState.HasActiveWorkspace or (FCurrentSessionId = '') then begin
+    StatusBar1.SimpleText := 'No saved trace for this session';
+    Exit;
+  end;
+  EnsureActiveHub;
+  if not Assigned(FActiveHub) then begin
+    StatusBar1.SimpleText := 'No saved trace for this session';
+    Exit;
+  end;
+  Repo := TAppDatabase.ExecutionTraces(FState.ActiveWorkspaceId);
+  TraceId := Repo.LatestTraceId(FCurrentSessionId);
+  if TraceId = '' then begin
+    StatusBar1.SimpleText := 'No saved trace for this session';
+    Exit;
+  end;
+  Log := FActiveHub.ExecutionLogFor(FCurrentSessionId);
+  if not Assigned(Log) or not LoadTraceForDisplay(Repo, TraceId, Log) then begin
+    StatusBar1.SimpleText := 'Saved trace could not be loaded';
+    Exit;
+  end;
+  BindExecutionLogToNav(FCurrentSessionId);
+  if Log.Count > 0 then
+    ShowExecutionLogDetail(Log.Count - 1);
 end;
 
 procedure TLazyCodingAgentForm.MnuWorkspaceMultiAgentClick(Sender: TObject);

@@ -188,6 +188,7 @@ type
     procedure LoadEntries(const ATraceId: string; out ARows: TTraceEntryRows);
     function FindTrace(const ATraceId: string; out ASessionId, ACreatedAt: string): Boolean;
     procedure DeleteTrace(const ATraceId: string);
+    function LatestTraceId(const ASessionId: string): string;
   end;
 
 implementation

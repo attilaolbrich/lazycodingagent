@@ -90,6 +90,7 @@ The **interaction model** is a native Lazarus/LCL desktop app (menu bar, docked 
 ### 9. Utility panel (right)
 - **Utility panel** with a `TPageControl`: Execution Detail and Plan.
 - **Hidden by default**; toggle via **Window → Panels → Utility Panel**.
+- **Workspace → Replay last saved trace** fills **Execution Detail** from the latest saved trace for the current session (redisplays stored steps only; does not call the model or run tools).
 
 ### 10. Integrated terminal (bottom panel)
 - **View → Terminal** toggles a full-width bottom dock (above the status bar) with a real PTY shell (`$SHELL` / `/bin/bash` on Unix, `%COMSPEC%` on Windows).
@@ -403,7 +404,7 @@ Tool messages returned to the LLM are **JSON strings**. Failures include an `err
 
 ### Running tool integration tests
 
-[`tests/run_tests.sh`](tests/run_tests.sh) / [`.bat`](tests/run_tests.bat) compile tool-driver tests, run **`tests/test_help_index`** against `help/index.json`, and when `lazbuild` is on `PATH`, run **`tests/test_app_database`** and **`tests/test_chat_sessions`** (SQLite: global schema v4, workspace schema v2 with chat tables and execution traces, syntax schemes seed, chat round-trip).
+[`tests/run_tests.sh`](tests/run_tests.sh) / [`.bat`](tests/run_tests.bat) compile tool-driver tests, run **`tests/test_help_index`** against `help/index.json`, and when `lazbuild` is on `PATH`, run **`tests/test_app_database`**, **`tests/test_trace_replay`**, and **`tests/test_chat_sessions`** (SQLite: global schema v4, workspace schema v2 with chat tables and execution traces, trace replay round-trip, syntax schemes seed, chat round-trip).
 
 ### Manual check: parallel chat sessions
 

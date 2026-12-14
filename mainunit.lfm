@@ -1591,6 +1591,10 @@ object LazyCodingAgentForm: TLazyCodingAgentForm
         Caption = 'Project &Rules...'
         OnClick = MnuWorkspaceProjectRulesClick
       end
+      object mnuWorkspaceReplayTrace: TMenuItem
+        Caption = 'Replay &last saved trace'
+        OnClick = MnuWorkspaceReplayTraceClick
+      end
     end
     object mnuAgent: TMenuItem
       Caption = '&Agent'

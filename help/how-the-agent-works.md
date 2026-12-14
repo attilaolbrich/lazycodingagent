@@ -63,6 +63,8 @@ Plan and Ask still use read/search/git tools to understand the tree.
 
 With **Learn mode** enabled in Settings, sending a prompt switches to **Tools & Logs**, opens the **utility panel** on **Execution Detail**, and follows each step so you can watch the enriched prompt and tool I/O during a demo or learning session. The inspector shows that content as readable plain text in the themed Markdown view. Learn mode also records **LLM wire** rows: redacted outgoing request JSON, incoming response JSON, parsed tool calls, and parse notes (API keys are not logged).
 
+**Workspace → Replay last saved trace** reloads the latest saved execution trace for the **current chat session** into **Tools & Logs** and **Execution Detail**, including after you restart the app. Replay only redisplays stored rows. It does not call the model and does not run tools again.
+
 ## LLM tool calling (Settings → Agent)
 
 | Setting | Default | Purpose |

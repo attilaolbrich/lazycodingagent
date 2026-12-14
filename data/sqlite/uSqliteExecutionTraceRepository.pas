@@ -19,6 +19,7 @@ type
     procedure LoadEntries(const ATraceId: string; out ARows: TTraceEntryRows);
     function FindTrace(const ATraceId: string; out ASessionId, ACreatedAt: string): Boolean;
     procedure DeleteTrace(const ATraceId: string);
+    function LatestTraceId(const ASessionId: string): string;
   end;
 
 implementation
@@ -227,6 +228,24 @@ begin
       ASessionId := ColumnText(Stmt, 0);
       ACreatedAt := ColumnText(Stmt, 1);
     end;
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+end;
+
+function TSqliteExecutionTraceRepository.LatestTraceId(const ASessionId: string): string;
+var
+  Stmt: PSqlite3Stmt;
+begin
+  Result := '';
+  SqliteCheck(sqlite3_prepare_v2(FDb,
+    'SELECT id FROM execution_traces WHERE session_id = ?1 ORDER BY created_at DESC LIMIT 1',
+    -1, @Stmt, nil), FDb, 'prepare trace latest');
+  try
+    SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(ASessionId)), -1, SQLITE_TRANSIENT),
+      FDb, 'bind latest session');
+    if sqlite3_step(Stmt) = SQLITE_ROW then
+      Result := ColumnText(Stmt, 0);
   finally
     sqlite3_finalize(Stmt);
   end;
