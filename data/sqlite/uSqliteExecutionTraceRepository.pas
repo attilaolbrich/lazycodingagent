@@ -132,7 +132,8 @@ begin
     SqliteCheck(sqlite3_prepare_v2(FDb,
       'INSERT INTO execution_trace_entries(' +
       'trace_id, seq, kind, created_at, summary_text, payload_text, tool_name, tool_args_json, ' +
-      'tool_output_json, tool_success, step, max_steps) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)',
+      'tool_output_json, tool_success, step, max_steps, agent_role_id, stage, plan_revision) ' +
+      'VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)',
       -1, @InsStmt, nil), FDb, 'prepare trace entry insert');
     try
       SqliteCheck(sqlite3_bind_text(InsStmt, 1, PAnsiChar(AnsiString(ATraceId)), -1,
@@ -155,6 +156,11 @@ begin
       SqliteCheck(sqlite3_bind_int(InsStmt, 10, SuccessInt), FDb, 'bind entry tool success');
       SqliteCheck(sqlite3_bind_int(InsStmt, 11, AEntry.Step), FDb, 'bind entry step');
       SqliteCheck(sqlite3_bind_int(InsStmt, 12, AEntry.MaxSteps), FDb, 'bind entry max_steps');
+      SqliteCheck(sqlite3_bind_text(InsStmt, 13, PAnsiChar(AnsiString(AEntry.AgentRoleId)), -1,
+        SQLITE_TRANSIENT), FDb, 'bind entry agent_role_id');
+      SqliteCheck(sqlite3_bind_text(InsStmt, 14, PAnsiChar(AnsiString(AEntry.Stage)), -1,
+        SQLITE_TRANSIENT), FDb, 'bind entry stage');
+      SqliteCheck(sqlite3_bind_int(InsStmt, 15, AEntry.PlanRevision), FDb, 'bind entry plan_revision');
       SqliteStepDone(sqlite3_step(InsStmt), FDb, 'execution_trace_entries insert');
     finally
       sqlite3_finalize(InsStmt);
@@ -180,7 +186,8 @@ begin
   SetLength(ARows, 0);
   SqliteCheck(sqlite3_prepare_v2(FDb,
     'SELECT seq, kind, created_at, summary_text, payload_text, tool_name, tool_args_json, ' +
-    'tool_output_json, tool_success, step, max_steps FROM execution_trace_entries ' +
+    'tool_output_json, tool_success, step, max_steps, agent_role_id, stage, plan_revision ' +
+    'FROM execution_trace_entries ' +
     'WHERE trace_id = ?1 ORDER BY seq',
     -1, @Stmt, nil), FDb, 'prepare trace entries load');
   try
@@ -201,6 +208,9 @@ begin
       ARows[N].ToolSuccess := sqlite3_column_int(Stmt, 8) <> 0;
       ARows[N].Step := sqlite3_column_int(Stmt, 9);
       ARows[N].MaxSteps := sqlite3_column_int(Stmt, 10);
+      ARows[N].AgentRoleId := ColumnText(Stmt, 11);
+      ARows[N].Stage := ColumnText(Stmt, 12);
+      ARows[N].PlanRevision := sqlite3_column_int(Stmt, 13);
       Inc(N);
     end;
   finally

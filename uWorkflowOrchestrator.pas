@@ -26,6 +26,11 @@ type
     function RunTool(const ARoleId, AToolName, AArgsJson: string; out AOutput: string): Boolean;
   end;
 
+  IWorkflowTraceContext = interface
+    ['{C2F567B9-1483-46AA-95C0-E61829D70BFC}']
+    procedure SetTraceContext(const ARoleId, AStage: string; ARevision: Integer);
+  end;
+
   TWorkflowOrchestrator = class
   private
     FPlans: IExecutionPlanRepository;
@@ -36,6 +41,8 @@ type
     FPlanId: string;
     FTaskId: string;
     FUserGoal: string;
+    FTraceContext: IWorkflowTraceContext;
+    procedure ApplyTraceContext(const ARoleId, AStage: string);
     function GetTaskRow(out ATask: TExecutionTaskRow): Boolean;
     procedure LoadArtifacts(out AItems: TWorkflowArtifactRows);
     function ImplementationCount(const AItems: TWorkflowArtifactRows): Integer;
@@ -54,6 +61,7 @@ type
       ATools: IRoleToolRunner);
     procedure Start(const APlanId, ATaskId, AUserGoal: string);
     procedure ApprovePlan(const APlanId, ATaskId: string);
+    procedure SetTraceContextTarget(ATarget: IWorkflowTraceContext);
     function RunNext: string;
     function RepairCount: Integer;
   end;
@@ -256,6 +264,23 @@ begin
   FUserGoal := AUserGoal;
 end;
 
+procedure TWorkflowOrchestrator.SetTraceContextTarget(ATarget: IWorkflowTraceContext);
+begin
+  FTraceContext := ATarget;
+end;
+
+procedure TWorkflowOrchestrator.ApplyTraceContext(const ARoleId, AStage: string);
+var
+  Rev: Integer;
+begin
+  if FTraceContext = nil then
+    Exit;
+  Rev := 0;
+  if Assigned(FPlans) and (FPlanId <> '') then
+    Rev := FPlans.PlanRevision(FPlanId);
+  FTraceContext.SetTraceContext(ARoleId, AStage, Rev);
+end;
+
 procedure TWorkflowOrchestrator.ApprovePlan(const APlanId, ATaskId: string);
 begin
   if Assigned(FPlans) then
@@ -317,6 +342,7 @@ begin
     wsPlan:
       begin
         if not Assigned(FModel) then Exit;
+        ApplyTraceContext(ROLE_PLANNER, 'plan');
         Text := FModel.Complete(ROLE_PLANNER, Handoff, FUserGoal);
         FillChar(Item, SizeOf(Item), 0);
         Item.PlanId := FPlanId;
@@ -335,6 +361,10 @@ begin
     wsImplement, wsRepair:
       begin
         if not Assigned(FModel) then Exit;
+        if Stage = wsImplement then
+          ApplyTraceContext(ROLE_CODER, 'implement')
+        else
+          ApplyTraceContext(ROLE_CODER, 'repair');
         Text := FModel.Complete(ROLE_CODER, Handoff, FUserGoal);
         if Pos('CALL write_file', Text) > 0 then begin
           if Assigned(FTools) then
@@ -355,6 +385,7 @@ begin
     wsReview:
       begin
         if not Assigned(FModel) then Exit;
+        ApplyTraceContext(ROLE_REVIEWER, 'review');
         Text := FModel.Complete(ROLE_REVIEWER, Handoff, FUserGoal);
         FillChar(Item, SizeOf(Item), 0);
         Item.PlanId := FPlanId;

@@ -36,6 +36,7 @@ type
     function NextEligibleTaskId(const APlanId: string): string;
     procedure ReconcileAfterRestart(const APlanId: string);
     procedure DeletePlan(const APlanId: string);
+    function PlanRevision(const APlanId: string): Integer;
   end;
 
   TStubRoleRepo = class(TInterfacedObject, IAgentRoleRepository)
@@ -66,6 +67,14 @@ type
     constructor Create;
     destructor Destroy; override;
     function Complete(const ARoleId, AHandoff, AUserGoal: string): string;
+  end;
+
+  TStubTraceContext = class(TInterfacedObject, IWorkflowTraceContext)
+  public
+    LastRole: string;
+    LastStage: string;
+    LastRevision: Integer;
+    procedure SetTraceContext(const ARoleId, AStage: string; ARevision: Integer);
   end;
 
   TStubRunner = class(TInterfacedObject, IRoleToolRunner)
@@ -151,6 +160,11 @@ procedure TStubPlanRepo.DeletePlan(const APlanId: string);
 begin
 end;
 
+function TStubPlanRepo.PlanRevision(const APlanId: string): Integer;
+begin
+  Result := 1;
+end;
+
 procedure TStubRoleRepo.Upsert(const ARole: TAgentRoleRow);
 begin
 end;
@@ -224,6 +238,14 @@ begin
       AItem := Items[I];
       Exit(True);
     end;
+end;
+
+procedure TStubTraceContext.SetTraceContext(const ARoleId, AStage: string;
+  ARevision: Integer);
+begin
+  LastRole := ARoleId;
+  LastStage := AStage;
+  LastRevision := ARevision;
 end;
 
 constructor TStubModel.Create;
@@ -302,6 +324,40 @@ function MakeOrchestrator(APlans: IExecutionPlanRepository; ARoles: IAgentRoleRe
   ARunner: IRoleToolRunner): TWorkflowOrchestrator;
 begin
   Result := TWorkflowOrchestrator.Create(APlans, ARoles, AArtifacts, AModel, ARunner);
+end;
+
+procedure TestTraceContextOnPlanStage;
+var
+  Plans: IExecutionPlanRepository;
+  Roles: IAgentRoleRepository;
+  Artifacts: IWorkflowArtifactRepository;
+  Model: IWorkflowModel;
+  Runner: IRoleToolRunner;
+  StubModel: TStubModel;
+  StubTrace: TStubTraceContext;
+  Orch: TWorkflowOrchestrator;
+begin
+  Plans := TStubPlanRepo.Create('p', 't');
+  Roles := TStubRoleRepo.Create;
+  Artifacts := TStubArtifactRepo.Create;
+  StubModel := TStubModel.Create;
+  Model := StubModel;
+  Runner := TStubRunner.Create;
+  StubTrace := TStubTraceContext.Create;
+  Orch := MakeOrchestrator(Plans, Roles, Artifacts, Model, Runner);
+  try
+    Orch.SetTraceContextTarget(StubTrace);
+    Orch.Start('p', 't', 'ship');
+    Orch.RunNext;
+    if StubTrace.LastRole <> ROLE_PLANNER then
+      Fail('Expected planner role on trace context');
+    if StubTrace.LastStage <> 'plan' then
+      Fail('Expected plan stage on trace context');
+    if StubModel.CoderCalls <> 0 then
+      Fail('Coder must not run before approval');
+  finally
+    Orch.Free;
+  end;
 end;
 
 procedure TestCoderDoesNotRunBeforeApproval;
@@ -527,6 +583,7 @@ begin
 end;
 
 begin
+  TestTraceContextOnPlanStage;
   TestCoderDoesNotRunBeforeApproval;
   TestReviewerWriteIsNotExecuted;
   TestFourthRepairDoesNotRun;

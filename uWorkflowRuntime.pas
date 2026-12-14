@@ -25,6 +25,14 @@ type
     function RunTool(const ARoleId, AToolName, AArgsJson: string; out AOutput: string): Boolean;
   end;
 
+  TEngineWorkflowTraceContext = class(TInterfacedObject, IWorkflowTraceContext)
+  private
+    FEngine: TAgentEngine;
+  public
+    constructor Create(AEngine: TAgentEngine);
+    procedure SetTraceContext(const ARoleId, AStage: string; ARevision: Integer);
+  end;
+
 implementation
 
 constructor TEngineWorkflowModel.Create(AEngine: TAgentEngine);
@@ -65,6 +73,21 @@ begin
   Res := FEngine.ExecuteToolDirect(AToolName, AArgsJson, wmAgent, ARoleId);
   AOutput := Res.Output;
   Result := Res.Success;
+  if Result then
+    FEngine.PersistWorkflowToolTrace(AToolName, AArgsJson, Res.Output, Res.Success);
+end;
+
+constructor TEngineWorkflowTraceContext.Create(AEngine: TAgentEngine);
+begin
+  inherited Create;
+  FEngine := AEngine;
+end;
+
+procedure TEngineWorkflowTraceContext.SetTraceContext(const ARoleId, AStage: string;
+  ARevision: Integer);
+begin
+  if Assigned(FEngine) then
+    FEngine.SetWorkflowTraceContext(ARoleId, AStage, ARevision);
 end;
 
 end.

@@ -359,6 +359,7 @@ begin
   Orch := TWorkflowOrchestrator.Create(FPlanRepo, TAppDatabase.AgentRoles(FWorkspaceId),
     TAppDatabase.WorkflowArtifacts(FWorkspaceId), Model, Runner);
   try
+    Orch.SetTraceContextTarget(TEngineWorkflowTraceContext.Create(FEngine));
     Orch.Start(PlanId, FTasks[Idx].TaskId, FTasks[Idx].Title);
     Status := Orch.RunNext;
     ReloadTasks;

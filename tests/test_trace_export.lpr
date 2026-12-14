@@ -40,6 +40,9 @@ begin
     Row.Seq := 0;
     Row.Kind := 'user_prompt';
     Row.PayloadText := FIXTURE_PAYLOAD;
+    Row.AgentRoleId := 'role-reviewer';
+    Row.Stage := 'review';
+    Row.PlanRevision := 2;
     Repo.AppendEntry(TraceId, Row);
     if not ExportTraceMarkdown(Repo, TraceId, Md, Err) then
       Fail('Export should succeed: ' + Err);
@@ -55,6 +58,10 @@ begin
       Fail('bearer token leaked');
     if Pos('sk-1234567890abcdef', Md) > 0 then
       Fail('sk- key leaked');
+    if Pos('role-reviewer', Md) = 0 then
+      Fail('export missing role-reviewer');
+    if Pos('Stage: review', Md) = 0 then
+      Fail('export missing Stage: review');
   finally
     TAppDatabase.CloseWorkspace(WsId);
     TAppDatabase.ClearConfigRootOverride;

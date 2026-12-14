@@ -91,7 +91,7 @@ The **interaction model** is a native Lazarus/LCL desktop app (menu bar, docked 
 ### 9. Utility panel (right)
 - **Utility panel** with a `TPageControl`: Execution Detail and Plan.
 - **Hidden by default**; toggle via **Window → Panels → Utility Panel**.
-- **Workspace → Replay last saved trace** fills **Execution Detail** from the latest saved trace for the current session (redisplays stored steps only; does not call the model or run tools). **File → Export execution trace…** saves a scrubbed Markdown copy of that trace and does not modify the database.
+- **Workspace → Replay last saved trace** fills **Execution Detail** from the latest saved trace for the current session (redisplays stored steps only; does not call the model or run tools). **File → Export execution trace…** saves a scrubbed Markdown copy of that trace and does not modify the database. Workflow steps from Execution Plans can store **role**, **stage**, and **plan revision** on each trace row; export still scrubs secrets.
 
 ### 10. Integrated terminal (bottom panel)
 - **View → Terminal** toggles a full-width bottom dock (above the status bar) with a real PTY shell (`$SHELL` / `/bin/bash` on Unix, `%COMSPEC%` on Windows).

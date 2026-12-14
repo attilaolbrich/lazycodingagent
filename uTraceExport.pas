@@ -127,6 +127,14 @@ begin
         SB.AppendLine(RedactForExport(Row.SummaryText));
         SB.AppendLine;
       end;
+      if Trim(Row.AgentRoleId) <> '' then
+        SB.AppendLine('Role: ' + RedactForExport(Row.AgentRoleId));
+      if Trim(Row.Stage) <> '' then
+        SB.AppendLine('Stage: ' + RedactForExport(Row.Stage));
+      if Row.PlanRevision <> 0 then
+        SB.AppendLine('Plan revision: ' + IntToStr(Row.PlanRevision));
+      if (Trim(Row.AgentRoleId) <> '') or (Trim(Row.Stage) <> '') or (Row.PlanRevision <> 0) then
+        SB.AppendLine;
       Payload := RedactForExport(Row.PayloadText);
       SB.AppendLine('### Payload');
       SB.AppendLine;

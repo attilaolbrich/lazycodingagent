@@ -20,6 +20,7 @@ type
     class procedure RunWorkspaceMigrations(ADb: Pointer);
     class function QuerySchemaVersion(ADb: Pointer): Integer;
     class function QueryTableExists(ADb: Pointer; const ATable: string): Boolean;
+    class function QueryColumnExists(ADb: Pointer; const ATable, AColumn: string): Boolean;
     class function WorkspaceDbPath(const AWsId: string): string;
     class function SanitizeWorkspaceId(const AWsId: string): string;
   public
@@ -800,6 +801,41 @@ begin
       raise;
     end;
   end;
+  if not QueryColumnExists(ADb, 'execution_trace_entries', 'agent_role_id') then
+  begin
+    NextVer := QuerySchemaVersion(ADb) + 1;
+    Err := nil;
+    SqliteCheck(sqlite3_exec(Db, 'BEGIN IMMEDIATE;', nil, nil, @Err), Db,
+      'workspace trace context migration begin');
+    if Err <> nil then sqlite3_free(Err);
+    try
+      Err := nil;
+      SqliteCheck(sqlite3_exec(Db,
+        'ALTER TABLE execution_trace_entries ADD COLUMN agent_role_id TEXT NOT NULL DEFAULT ''''',
+        nil, nil, @Err), Db, 'alter trace agent_role_id');
+      if Err <> nil then sqlite3_free(Err);
+      Err := nil;
+      SqliteCheck(sqlite3_exec(Db,
+        'ALTER TABLE execution_trace_entries ADD COLUMN stage TEXT NOT NULL DEFAULT ''''',
+        nil, nil, @Err), Db, 'alter trace stage');
+      if Err <> nil then sqlite3_free(Err);
+      Err := nil;
+      SqliteCheck(sqlite3_exec(Db,
+        'ALTER TABLE execution_trace_entries ADD COLUMN plan_revision INTEGER NOT NULL DEFAULT 0',
+        nil, nil, @Err), Db, 'alter trace plan_revision');
+      if Err <> nil then sqlite3_free(Err);
+      RecordMigration(Db, NextVer);
+      Err := nil;
+      SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db,
+        'workspace trace context migration commit');
+      if Err <> nil then sqlite3_free(Err);
+    except
+      Err := nil;
+      sqlite3_exec(Db, 'ROLLBACK;', nil, nil, @Err);
+      if Err <> nil then sqlite3_free(Err);
+      raise;
+    end;
+  end;
 end;
 
 class function TAppDatabase.QueryTableExists(ADb: Pointer; const ATable: string): Boolean;
@@ -820,6 +856,35 @@ begin
     NameUtf8 := UTF8Encode(ATable);
     SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(NameUtf8), -1, SQLITE_TRANSIENT), Db,
       'bind table exists');
+    RC := sqlite3_step(Stmt);
+    Result := RC = SQLITE_ROW;
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+end;
+
+class function TAppDatabase.QueryColumnExists(ADb: Pointer; const ATable,
+  AColumn: string): Boolean;
+var
+  Db: PSqlite3;
+  Stmt: PSqlite3Stmt;
+  RC: Integer;
+  TableUtf8, ColUtf8: UTF8String;
+begin
+  Result := False;
+  if (ADb = nil) or (ATable = '') or (AColumn = '') then
+    Exit;
+  Db := PSqlite3(ADb);
+  RC := sqlite3_prepare_v2(Db,
+    'SELECT 1 FROM pragma_table_info(?1) WHERE name=?2', -1, @Stmt, nil);
+  SqliteCheck(RC, Db, 'prepare column exists');
+  try
+    TableUtf8 := UTF8Encode(ATable);
+    ColUtf8 := UTF8Encode(AColumn);
+    SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(TableUtf8), -1, SQLITE_TRANSIENT), Db,
+      'bind column table');
+    SqliteCheck(sqlite3_bind_text(Stmt, 2, PAnsiChar(ColUtf8), -1, SQLITE_TRANSIENT), Db,
+      'bind column name');
     RC := sqlite3_step(Stmt);
     Result := RC = SQLITE_ROW;
   finally

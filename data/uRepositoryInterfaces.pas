@@ -178,6 +178,9 @@ type
     ToolSuccess: Boolean;
     Step: Integer;
     MaxSteps: Integer;
+    AgentRoleId: string;
+    Stage: string;
+    PlanRevision: Integer;
   end;
   TTraceEntryRows = array of TTraceEntryRow;
 
@@ -219,6 +222,7 @@ type
     function NextEligibleTaskId(const APlanId: string): string;
     procedure ReconcileAfterRestart(const APlanId: string);
     procedure DeletePlan(const APlanId: string);
+    function PlanRevision(const APlanId: string): Integer;
   end;
 
   TKnowledgeChunkRow = record

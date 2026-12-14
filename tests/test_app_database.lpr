@@ -65,8 +65,8 @@ begin
   TAppDatabase.SetConfigRootOverride(TempDataRoot);
   TAppDatabase.OpenWorkspace(WsId);
   try
-    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 6 then
-      Fail('Expected schema version 6 on workspace database');
+    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 7 then
+      Fail('Expected schema version 7 on workspace database');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'sessions') then
       Fail('Workspace missing sessions table');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'messages') then
@@ -115,7 +115,7 @@ begin
     Fail('workspace.db was not created at ' + DbPath);
   TAppDatabase.OpenWorkspace(WsId);
   try
-    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 6 then
+    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 7 then
       Fail('Workspace schema version mismatch after reopen');
   finally
     TAppDatabase.CloseWorkspace(WsId);

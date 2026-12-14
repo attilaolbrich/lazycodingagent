@@ -52,6 +52,9 @@ type
     FTraceSessionId: string;
     FTraceId: string;
     FTraceSaveNotified: Boolean;
+    FTraceRoleId: string;
+    FTraceStage: string;
+    FTracePlanRevision: Integer;
 
     FSyncOldState: TAgentState;
     FSyncNewState: TAgentState;
@@ -159,6 +162,9 @@ type
     function ExecuteToolDirect(const AName, AArgumentsJson: string;
       AMode: TWorkspaceMode; const ARoleId: string = ''): TToolExecutionResult;
     function CompleteWorkflowTurn(const ARoleId, AHandoff, AUserGoal: string): string;
+    procedure SetWorkflowTraceContext(const ARoleId, AStage: string; ARevision: Integer);
+    procedure PersistWorkflowToolTrace(const AToolName, AArgsJson, AOutputJson: string;
+      ASuccess: Boolean);
 
     procedure DeliverToolCallToUI(const AName, AArgs: string);
     procedure DeliverToolResultToUI(const AName, AArgs: string; const AResult: TToolExecutionResult);
@@ -414,8 +420,35 @@ begin
       NotifyTraceSaveFailed;
       Exit;
     end;
-  if not SaveTraceEntrySafely(FTraceRepo, FTraceId, FExecutionLog.Entry(AEntryIndex), Err) then
+  if not SaveTraceEntrySafely(FTraceRepo, FTraceId, FExecutionLog.Entry(AEntryIndex), Err,
+    FTraceRoleId, FTraceStage, FTracePlanRevision) then
     NotifyTraceSaveFailed;
+end;
+
+procedure TAgentEngine.SetWorkflowTraceContext(const ARoleId, AStage: string;
+  ARevision: Integer);
+begin
+  FTraceRoleId := ARoleId;
+  FTraceStage := AStage;
+  FTracePlanRevision := ARevision;
+end;
+
+procedure TAgentEngine.PersistWorkflowToolTrace(const AToolName, AArgsJson,
+  AOutputJson: string; ASuccess: Boolean);
+var
+  Idx: Integer;
+begin
+  if (FTraceRepo = nil) or not Assigned(FExecutionLog) then
+    Exit;
+  if FTraceId = '' then
+    try
+      FTraceId := FTraceRepo.StartTrace(FTraceSessionId);
+    except
+      NotifyTraceSaveFailed;
+      Exit;
+    end;
+  Idx := FExecutionLog.AddTool(AToolName, AArgsJson, AOutputJson, '', ASuccess, 0, 0);
+  PersistExecutionEntry(Idx);
 end;
 
 procedure TAgentEngine.ConfigureTraceStore(ARepo: IExecutionTraceRepository;
@@ -692,6 +725,16 @@ begin
     Result := Resp.ErrorMessage
   else
     Result := Resp.Content;
+  if (FTraceRepo <> nil) and Assigned(FExecutionLog) then begin
+    if FTraceId = '' then
+      try
+        FTraceId := FTraceRepo.StartTrace(FTraceSessionId);
+      except
+        NotifyTraceSaveFailed;
+        Exit;
+      end;
+    PersistExecutionEntry(FExecutionLog.AddAssistant(Result, '', [], 0, 0));
+  end;
 end;
 
 procedure TAgentEngine.ClearConversation;
@@ -1066,6 +1109,7 @@ begin
   LlmRecoveryStage := 0;
   FTraceId := '';
   FTraceSaveNotified := False;
+  SetWorkflowTraceContext('', '', 0);
   try
     ApplyClientSnapshot;
     if Trim(AModel) <> '' then

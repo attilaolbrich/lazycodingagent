@@ -134,8 +134,75 @@ begin
   end;
 end;
 
+procedure TestTraceWorkflowFields;
+const
+  WsId = 'test-ws-trace-ctx';
+var
+  Repo: IExecutionTraceRepository;
+  TraceId: string;
+  Row: TTraceEntryRow;
+  Rows: TTraceEntryRows;
+  Log: TAgentExecutionLog;
+  Md: string;
+begin
+  TAppDatabase.SetConfigRootOverride(TempDataRoot);
+  TAppDatabase.OpenWorkspace(WsId);
+  try
+    Repo := TAppDatabase.ExecutionTraces(WsId);
+    TraceId := Repo.StartTrace('sess-ctx');
+    FillChar(Row, SizeOf(Row), 0);
+    Row.Kind := 'assistant';
+    Row.PayloadText := 'review ok';
+    Row.AgentRoleId := 'role-reviewer';
+    Row.Stage := 'review';
+    Row.PlanRevision := 2;
+    Repo.AppendEntry(TraceId, Row);
+    FillChar(Row, SizeOf(Row), 0);
+    Row.Kind := 'user_prompt';
+    Row.PayloadText := 'plain';
+    Repo.AppendEntry(TraceId, Row);
+  finally
+    TAppDatabase.CloseWorkspace(WsId);
+  end;
+  TAppDatabase.OpenWorkspace(WsId);
+  try
+    Repo := TAppDatabase.ExecutionTraces(WsId);
+    Repo.LoadEntries(TraceId, Rows);
+    if Length(Rows) <> 2 then
+      Fail('Expected 2 entries');
+    if Rows[0].AgentRoleId <> 'role-reviewer' then
+      Fail('reviewer role mismatch');
+    if Rows[0].Stage <> 'review' then
+      Fail('review stage mismatch');
+    if Rows[0].PlanRevision <> 2 then
+      Fail('revision mismatch');
+    if Rows[1].AgentRoleId <> '' then
+      Fail('default role should be empty');
+    if Rows[1].Stage <> '' then
+      Fail('default stage should be empty');
+    if Rows[1].PlanRevision <> 0 then
+      Fail('default revision should be 0');
+    Log := TAgentExecutionLog.Create;
+    try
+      if not LoadTraceForDisplay(Repo, TraceId, Log) then
+        Fail('LoadTraceForDisplay failed');
+      Md := Log.Entry(0).BuildInspectorMarkdown;
+      if Pos('role-reviewer', Md) = 0 then
+        Fail('inspector missing role');
+      if Pos('review', Md) = 0 then
+        Fail('inspector missing stage');
+    finally
+      Log.Free;
+    end;
+  finally
+    TAppDatabase.CloseWorkspace(WsId);
+    TAppDatabase.ClearConfigRootOverride;
+  end;
+end;
+
 begin
   TestSqliteRoundTrip;
+  TestTraceWorkflowFields;
   TestSaveSafely;
   WriteLn('Trace replay tests passed.');
 end.

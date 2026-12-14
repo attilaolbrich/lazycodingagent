@@ -73,6 +73,8 @@ With **Learn mode** enabled in Settings, sending a prompt switches to **Tools & 
 
 **File → Export execution trace…** writes the current session’s latest saved trace to a Markdown file you choose. The file is scrubbed for sharing (stored secrets that match the export rules are replaced). It is not a full forensic copy, and the database row is left unchanged. Replay and export do not call the model or run tools.
 
+Saved trace rows in the workspace database can record **agent role id**, workflow **stage** (`plan`, `implement`, `review`, `repair`), and **plan revision** when the row comes from Execution Plans **Run next**. Ordinary single-agent chat leaves those fields blank. **Execution Detail** shows role and stage at the top of the inspector when they are set.
+
 ## LLM tool calling (Settings → Agent)
 
 | Setting | Default | Purpose |

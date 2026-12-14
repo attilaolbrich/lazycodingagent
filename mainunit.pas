@@ -2591,7 +2591,8 @@ end;
 
 procedure TLazyCodingAgentForm.MnuWorkspaceMultiAgentClick(Sender: TObject);
 begin
-  TMultiAgentWorkspaceForm.Execute(Self, FState.Theme, FState.WorkspaceName);
+  TMultiAgentWorkspaceForm.Execute(Self, FState.Theme, FState.ActiveWorkspaceId,
+    FState.WorkspaceName);
 end;
 
 procedure TLazyCodingAgentForm.OpenPlanEvidence(const ATraceId: string);

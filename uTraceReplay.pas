@@ -8,7 +8,8 @@ uses
   SysUtils, StrUtils, uAgentExecutionLog, uRepositoryInterfaces, uAgentTypes;
 
 function SaveTraceEntrySafely(ARepo: IExecutionTraceRepository; const ATraceId: string;
-  AEntry: TExecutionLogEntry; out AError: string): Boolean;
+  AEntry: TExecutionLogEntry; out AError: string; const ARoleId: string = '';
+  const AStage: string = ''; ARevision: Integer = 0): Boolean;
 
 function LoadTraceForDisplay(ARepo: IExecutionTraceRepository; const ATraceId: string;
   ALog: TAgentExecutionLog): Boolean;
@@ -17,10 +18,14 @@ type
   TTraceLogSink = class
   private
     FRepo: IExecutionTraceRepository;
+    FRoleId: string;
+    FStage: string;
+    FPlanRevision: Integer;
     function ParseStepFromCaption(const ACaption: string; out AStep, AMaxSteps: Integer): Boolean;
     procedure MapEntry(AEntry: TExecutionLogEntry; out ARow: TTraceEntryRow);
   public
     constructor Create(ARepo: IExecutionTraceRepository);
+    procedure SetTraceContext(const ARoleId, AStage: string; ARevision: Integer);
     procedure WriteEntry(const ATraceId: string; AEntry: TExecutionLogEntry);
   end;
 
@@ -48,6 +53,16 @@ constructor TTraceLogSink.Create(ARepo: IExecutionTraceRepository);
 begin
   inherited Create;
   FRepo := ARepo;
+  FRoleId := '';
+  FStage := '';
+  FPlanRevision := 0;
+end;
+
+procedure TTraceLogSink.SetTraceContext(const ARoleId, AStage: string; ARevision: Integer);
+begin
+  FRoleId := ARoleId;
+  FStage := AStage;
+  FPlanRevision := ARevision;
 end;
 
 function TTraceLogSink.ParseStepFromCaption(const ACaption: string;
@@ -109,6 +124,9 @@ begin
     elLlmWire:
       ARow.PayloadText := AEntry.RawRequestJson + LineEnding + AEntry.RawResponseJson;
   end;
+  ARow.AgentRoleId := FRoleId;
+  ARow.Stage := FStage;
+  ARow.PlanRevision := FPlanRevision;
 end;
 
 procedure TTraceLogSink.WriteEntry(const ATraceId: string; AEntry: TExecutionLogEntry);
@@ -124,7 +142,8 @@ begin
 end;
 
 function SaveTraceEntrySafely(ARepo: IExecutionTraceRepository; const ATraceId: string;
-  AEntry: TExecutionLogEntry; out AError: string): Boolean;
+  AEntry: TExecutionLogEntry; out AError: string; const ARoleId: string;
+  const AStage: string; ARevision: Integer): Boolean;
 var
   Sink: TTraceLogSink;
 begin
@@ -136,6 +155,7 @@ begin
   end;
   Sink := TTraceLogSink.Create(ARepo);
   try
+    Sink.SetTraceContext(ARoleId, AStage, ARevision);
     try
       Sink.WriteEntry(ATraceId, AEntry);
       Result := True;
@@ -156,7 +176,8 @@ var
   Row: TTraceEntryRow;
   EmptyTools: TToolCallArray;
   EmptyFailures: array of string;
-  I: Integer;
+  I, Idx: Integer;
+  LogEntry: TExecutionLogEntry;
 begin
   Result := False;
   if (ARepo = nil) or (ALog = nil) then
@@ -171,15 +192,23 @@ begin
     Row := Rows[I];
     if not DbKindKnown(Row.Kind) then
       Continue;
+  Idx := -1;
     if Row.Kind = 'user_prompt' then
-      ALog.AddUserPrompt(Row.PayloadText, '')
+      Idx := ALog.AddUserPrompt(Row.PayloadText, '')
     else if Row.Kind = 'tool' then
-      ALog.AddTool(Row.ToolName, Row.ToolArgsJson, Row.ToolOutputJson, '', Row.ToolSuccess,
+      Idx := ALog.AddTool(Row.ToolName, Row.ToolArgsJson, Row.ToolOutputJson, '', Row.ToolSuccess,
         Row.Step, Row.MaxSteps)
     else if Row.Kind = 'assistant' then
-      ALog.AddAssistant(Row.PayloadText, '', EmptyTools, Row.Step, Row.MaxSteps)
+      Idx := ALog.AddAssistant(Row.PayloadText, '', EmptyTools, Row.Step, Row.MaxSteps)
     else if Row.Kind = 'llm_wire' then
-      ALog.AddLlmWire(Row.PayloadText, '', EmptyTools, EmptyFailures, Row.Step, Row.MaxSteps);
+      Idx := ALog.AddLlmWire(Row.PayloadText, '', EmptyTools, EmptyFailures, Row.Step,
+        Row.MaxSteps);
+    if Idx >= 0 then begin
+      LogEntry := ALog.Entry(Idx);
+      LogEntry.AgentRoleId := Row.AgentRoleId;
+      LogEntry.Stage := Row.Stage;
+      LogEntry.PlanRevision := Row.PlanRevision;
+    end;
   end;
   Result := True;
 end;

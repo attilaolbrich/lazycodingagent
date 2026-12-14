@@ -28,6 +28,7 @@ type
     function NextEligibleTaskId(const APlanId: string): string;
     procedure ReconcileAfterRestart(const APlanId: string);
     procedure DeletePlan(const APlanId: string);
+    function PlanRevision(const APlanId: string): Integer;
   end;
 
 implementation
@@ -437,6 +438,27 @@ begin
     SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(APlanId)), -1,
       SQLITE_TRANSIENT), FDb, 'bind plan id');
     SqliteStepDone(sqlite3_step(Stmt), FDb, 'delete plan');
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+end;
+
+function TSqliteExecutionPlanRepository.PlanRevision(const APlanId: string): Integer;
+var
+  Stmt: PSqlite3Stmt;
+begin
+  Result := 0;
+  if Trim(APlanId) = '' then
+    Exit;
+  SqliteCheck(sqlite3_prepare_v2(FDb,
+    'SELECT revision FROM execution_plans WHERE id=?1',
+    -1, @Stmt, nil), FDb, 'prepare plan revision');
+  try
+    SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(APlanId)), -1, SQLITE_TRANSIENT),
+      FDb, 'bind plan id');
+    if sqlite3_step(Stmt) <> SQLITE_ROW then
+      Exit;
+    Result := sqlite3_column_int(Stmt, 0);
   finally
     sqlite3_finalize(Stmt);
   end;

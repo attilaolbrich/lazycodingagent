@@ -28,6 +28,7 @@ object MultiAgentWorkspaceForm: TMultiAgentWorkspaceForm
     Top = 48
     Width = 120
     Caption = 'COMING SOON'
+    Visible = False
   end
   object lblSubtitle: TLabel
     Left = 20

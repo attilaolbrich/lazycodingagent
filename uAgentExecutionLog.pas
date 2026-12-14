@@ -26,6 +26,9 @@ type
     RawResponseJson: string;
     ParsedToolCallsJson: string;
     ParseFailuresText: string;
+    AgentRoleId: string;
+    Stage: string;
+    PlanRevision: Integer;
     function BuildInspectorMarkdown: string;
     destructor Destroy; override;
   end;
@@ -409,6 +412,14 @@ var
 begin
   SB := TStringBuilder.Create;
   try
+    if Trim(AgentRoleId) <> '' then
+      SB.AppendLine('Role: ' + AgentRoleId);
+    if Trim(Stage) <> '' then
+      SB.AppendLine('Stage: ' + Stage);
+    if PlanRevision <> 0 then
+      SB.AppendLine('Plan revision: ' + IntToStr(PlanRevision));
+    if (Trim(AgentRoleId) <> '') or (Trim(Stage) <> '') or (PlanRevision <> 0) then
+      SB.AppendLine;
     case Kind of
       elUserPrompt:
         begin

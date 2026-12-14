@@ -76,6 +76,8 @@ With debugging off, you still get a readable run in chat:
 
 Open **Tools & Logs** and **Execution Detail** yourself anytime to inspect a run. Click an older log row to **pin** the inspector on that step; click the **latest** row to follow the live trace again.
 
+**File → Export execution trace…** includes **role**, **stage**, and **plan revision** on each exported step when those fields were stored (for example from Execution Plans **Run next**). The export is still scrubbed for sharing; secrets matching the export rules are replaced.
+
 ## Learn mode
 
 In **Settings → Agent Behavior**, enable **Learn mode** when you want a guided tour of each agent run (off by default for everyday coding).

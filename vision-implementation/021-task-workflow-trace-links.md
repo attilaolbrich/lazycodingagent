@@ -85,10 +85,10 @@ Add the new assertions to those programs if that is where append/export live. A 
 
 ## 11. Done when
 
-- [ ] New columns round-trip and default for old-style inserts.
-- [ ] Export shows stage and still redacts secrets.
-- [ ] Help matches the sequential flow that actually runs.
-- [ ] Checkbox 021 checked, **NEXT** is task 022.
+- [x] New columns round-trip and default for old-style inserts.
+- [x] Export shows stage and still redacts secrets.
+- [x] Help matches the sequential flow that actually runs.
+- [x] Checkbox 021 checked, **NEXT** is task 022.
 
 ## 12. Stop
 
