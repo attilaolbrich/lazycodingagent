@@ -34,7 +34,7 @@ In **`workspaces/<workspaceId>/workspace.db`:**
 - Session preferences, including the last active session id
 - Per-session permission flags
 - Redacted execution traces for that workspace (prompts, tool calls, and assistant text already redacted before they are stored).
-- A local knowledge index (sources, documents, text chunks, and full-text search) when the workspace schema includes it. Ingest and search tools are not required to use the rest of the app yet.
+- A local knowledge index (sources, documents, text chunks, and full-text search) when the workspace schema includes it. Local Markdown and plain-text files under the workspace, and pasted text, can be indexed into this database through the ingest API; there is no menu entry for that yet. Search tools are not required to use the rest of the app yet.
 
 These stay on disk and are not stored in SQLite:
 

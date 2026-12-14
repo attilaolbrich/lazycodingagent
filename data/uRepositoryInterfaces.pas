@@ -220,6 +220,57 @@ type
     procedure ReconcileAfterRestart(const APlanId: string);
   end;
 
+  TKnowledgeChunkRow = record
+    Id: string;
+    DocumentId: string;
+    ChunkIndex: Integer;
+    Text: string;
+    LocDetail: string;
+    ContentHash: string;
+  end;
+  TKnowledgeChunkRows = array of TKnowledgeChunkRow;
+
+  TIngestJobRow = record
+    Id: string;
+    SourceId: string;
+    Status: string;
+    ErrorMessage: string;
+    Cancelled: Boolean;
+  end;
+
+  TIngestRequest = record
+    WorkspaceRoot: string;
+    Kind: string;
+    Locator: string;
+    Text: string;
+    Title: string;
+  end;
+
+  IKnowledgeStore = interface
+    ['{A4D7E9F1-3C05-4E88-BD42-6E90A15F2374}']
+    procedure BeginWrite;
+    procedure CommitWrite;
+    procedure RollbackWrite;
+    procedure UpsertSource(const AId, AKind, AUri: string);
+    function FindDocumentByLoc(const ASourceId, ALoc: string;
+      out ADocumentId, AContentHash: string): Boolean;
+    procedure UpsertDocument(const AId, ASourceId, ATitle, ALoc, AContentHash: string);
+    procedure ListChunks(const ADocumentId: string; out AChunks: TKnowledgeChunkRows);
+    function UpsertChunk(const AChunk: TKnowledgeChunkRow): string;
+    procedure DeleteChunk(const AChunkId: string);
+    procedure DeleteEmbeddingsForChunk(const AChunkId: string);
+    procedure InsertJob(const AJob: TIngestJobRow);
+    procedure UpdateJob(const AJob: TIngestJobRow);
+    function GetJob(const AJobId: string; out AJob: TIngestJobRow): Boolean;
+  end;
+
+  IKnowledgeIngest = interface
+    ['{F3C6D8E0-2B94-4D77-AC31-5D8F904E1263}']
+    function Start(const AWorkspaceId: string; const AReq: TIngestRequest): string;
+    procedure RequestCancel(const AWorkspaceId, AJobId: string);
+    function GetJob(const AWorkspaceId, AJobId: string; out AJob: TIngestJobRow): Boolean;
+  end;
+
 implementation
 
 end.

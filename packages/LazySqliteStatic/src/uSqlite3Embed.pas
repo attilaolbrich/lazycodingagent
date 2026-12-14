@@ -40,6 +40,7 @@ function sqlite3_prepare_v2(db: PSqlite3; zSql: PAnsiChar; nByte: cint; ppStmt: 
 function sqlite3_finalize(pStmt: PSqlite3Stmt): cint; cdecl;
 function sqlite3_step(pStmt: PSqlite3Stmt): cint; cdecl;
 function sqlite3_bind_text(pStmt: PSqlite3Stmt; i: cint; z: PAnsiChar; n: cint; xDel: Pointer): cint; cdecl;
+function sqlite3_bind_blob(pStmt: PSqlite3Stmt; i: cint; z: Pointer; n: cint; xDel: Pointer): cint; cdecl;
 function sqlite3_bind_int(pStmt: PSqlite3Stmt; i: cint; iValue: cint): cint; cdecl;
 function sqlite3_reset(pStmt: PSqlite3Stmt): cint; cdecl;
 function sqlite3_column_text(pStmt: PSqlite3Stmt; iCol: cint): PAnsiChar; cdecl;
@@ -92,6 +93,8 @@ function sqlite3_finalize(pStmt: PSqlite3Stmt): cint; cdecl; external SQLITE_DLL
 function sqlite3_step(pStmt: PSqlite3Stmt): cint; cdecl; external SQLITE_DLL name 'sqlite3_step';
 function sqlite3_bind_text(pStmt: PSqlite3Stmt; i: cint; z: PAnsiChar; n: cint; xDel: Pointer): cint; cdecl;
   external SQLITE_DLL name 'sqlite3_bind_text';
+function sqlite3_bind_blob(pStmt: PSqlite3Stmt; i: cint; z: Pointer; n: cint; xDel: Pointer): cint; cdecl;
+  external SQLITE_DLL name 'sqlite3_bind_blob';
 function sqlite3_bind_int(pStmt: PSqlite3Stmt; i: cint; iValue: cint): cint; cdecl;
   external SQLITE_DLL name 'sqlite3_bind_int';
 function sqlite3_reset(pStmt: PSqlite3Stmt): cint; cdecl; external SQLITE_DLL name 'sqlite3_reset';
@@ -110,6 +113,7 @@ function sqlite3_prepare_v2(db: PSqlite3; zSql: PAnsiChar; nByte: cint; ppStmt: 
 function sqlite3_finalize(pStmt: PSqlite3Stmt): cint; cdecl; external;
 function sqlite3_step(pStmt: PSqlite3Stmt): cint; cdecl; external;
 function sqlite3_bind_text(pStmt: PSqlite3Stmt; i: cint; z: PAnsiChar; n: cint; xDel: Pointer): cint; cdecl; external;
+function sqlite3_bind_blob(pStmt: PSqlite3Stmt; i: cint; z: Pointer; n: cint; xDel: Pointer): cint; cdecl; external;
 function sqlite3_bind_int(pStmt: PSqlite3Stmt; i: cint; iValue: cint): cint; cdecl; external;
 function sqlite3_reset(pStmt: PSqlite3Stmt): cint; cdecl; external;
 function sqlite3_column_text(pStmt: PSqlite3Stmt; iCol: cint): PAnsiChar; cdecl; external;

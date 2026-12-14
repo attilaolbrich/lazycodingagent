@@ -13,6 +13,9 @@ procedure ProbeUpdateChunkText(const ADbPath, AChunkId, AText: string);
 procedure ProbeDeleteChunk(const ADbPath, AChunkId: string);
 procedure ProbeDeleteSource(const ADbPath, ASourceId: string);
 function ProbeCountRows(const ADbPath, ATable: string): Integer;
+procedure ProbeInsertEmbedding(const ADbPath, AChunkId, AModelId: string;
+  ADim, ANormalized: Integer; const ABlob: array of Byte);
+function ProbeEmbeddingExists(const ADbPath, AChunkId: string): Boolean;
 
 implementation
 
@@ -192,6 +195,62 @@ begin
       SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(ASourceId)), -1,
         SQLITE_TRANSIENT), Db, 'bind id');
       SqliteStepDone(sqlite3_step(Stmt), Db, 'probe delete source');
+    finally
+      sqlite3_finalize(Stmt);
+    end;
+  finally
+    sqlite3_close(Db);
+  end;
+end;
+
+procedure ProbeInsertEmbedding(const ADbPath, AChunkId, AModelId: string;
+  ADim, ANormalized: Integer; const ABlob: array of Byte);
+var
+  Db: PSqlite3;
+  Stmt: PSqlite3Stmt;
+begin
+  OpenProbeDb(ADbPath, Db);
+  try
+    SqliteCheck(sqlite3_prepare_v2(Db,
+      'INSERT INTO chunk_embeddings(chunk_id, model_id, dim, normalized, embedding_blob) ' +
+      'VALUES(?1,?2,?3,?4,?5)',
+      -1, @Stmt, nil), Db, 'probe insert embedding');
+    try
+      SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(AChunkId)), -1,
+        SQLITE_TRANSIENT), Db, 'bind');
+      SqliteCheck(sqlite3_bind_text(Stmt, 2, PAnsiChar(AnsiString(AModelId)), -1,
+        SQLITE_TRANSIENT), Db, 'bind');
+      SqliteCheck(sqlite3_bind_int(Stmt, 3, ADim), Db, 'bind');
+      SqliteCheck(sqlite3_bind_int(Stmt, 4, ANormalized), Db, 'bind');
+      if Length(ABlob) > 0 then
+        SqliteCheck(sqlite3_bind_blob(Stmt, 5, @ABlob[0], Length(ABlob), SQLITE_TRANSIENT),
+          Db, 'bind blob')
+      else
+        SqliteCheck(sqlite3_bind_blob(Stmt, 5, nil, 0, SQLITE_TRANSIENT), Db, 'bind blob');
+      SqliteStepDone(sqlite3_step(Stmt), Db, 'probe insert embedding');
+    finally
+      sqlite3_finalize(Stmt);
+    end;
+  finally
+    sqlite3_close(Db);
+  end;
+end;
+
+function ProbeEmbeddingExists(const ADbPath, AChunkId: string): Boolean;
+var
+  Db: PSqlite3;
+  Stmt: PSqlite3Stmt;
+begin
+  Result := False;
+  OpenProbeDb(ADbPath, Db);
+  try
+    SqliteCheck(sqlite3_prepare_v2(Db,
+      'SELECT 1 FROM chunk_embeddings WHERE chunk_id=?1 LIMIT 1',
+      -1, @Stmt, nil), Db, 'probe embedding exists');
+    try
+      SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(AChunkId)), -1,
+        SQLITE_TRANSIENT), Db, 'bind');
+      Result := sqlite3_step(Stmt) = SQLITE_ROW;
     finally
       sqlite3_finalize(Stmt);
     end;

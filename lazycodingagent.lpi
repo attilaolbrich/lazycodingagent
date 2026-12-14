@@ -680,6 +680,14 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="data\sqlite\uSqliteKnowledgeStore.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="uKnowledgeIngest.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="uExecutionPlanPath.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

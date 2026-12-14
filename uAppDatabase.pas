@@ -42,6 +42,7 @@ type
     class function ChatSessions(const AWsId: string): IChatSessionRepository;
     class function ExecutionTraces(const AWsId: string): IExecutionTraceRepository;
     class function ExecutionPlans(const AWsId: string): IExecutionPlanRepository;
+    class function KnowledgeStore(const AWsId: string): IKnowledgeStore;
     class function IsGlobalOpen: Boolean;
     class function SchemaVersion(AScope: TAppDatabaseScope; const AWsId: string = ''): Integer;
     class function TableExists(AScope: TAppDatabaseScope; const AWsId, ATable: string): Boolean;
@@ -54,7 +55,7 @@ uses
   uSqliteLlmSettingsRepository, uSqlitePanelLayoutRepository, uSqliteWebSearchRepository,
   uSqliteMcpRepository, uSqliteBrowserReadRepository, uSqliteChatSessionRepository,
   uSqliteSyntaxSchemeRepository, uSqliteExecutionTraceRepository,
-  uSqliteExecutionPlanRepository, uBuiltinSchemeJson;
+  uSqliteExecutionPlanRepository, uSqliteKnowledgeStore, uBuiltinSchemeJson;
 
 const
   ENV_DATA_ROOT = 'LAZYCODINGAGENT_DATA_ROOT';
@@ -923,6 +924,20 @@ begin
   if Idx < 0 then
     raise Exception.Create('Workspace database is not open: ' + Id);
   Result := TSqliteExecutionPlanRepository.Create(PSqlite3(Pointer(GWorkspaceDbs.Objects[Idx])));
+end;
+
+class function TAppDatabase.KnowledgeStore(const AWsId: string): IKnowledgeStore;
+var
+  Id: string;
+  Idx: Integer;
+begin
+  if GWorkspaceDbs = nil then
+    raise Exception.Create('Workspace database is not open');
+  Id := SanitizeWorkspaceId(AWsId);
+  Idx := GWorkspaceDbs.IndexOf(Id);
+  if Idx < 0 then
+    raise Exception.Create('Workspace database is not open: ' + Id);
+  Result := TSqliteKnowledgeStore.Create(PSqlite3(Pointer(GWorkspaceDbs.Objects[Idx])));
 end;
 
 class function TAppDatabase.SchemaVersion(AScope: TAppDatabaseScope; const AWsId: string): Integer;
