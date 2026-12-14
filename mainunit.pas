@@ -444,6 +444,7 @@ uses
   frmSplash, uAppIcon, LCLIntf,
   frmSettings, frmNewWorkspace, frmWorkspaceRules, frmSyntaxSchemes, uBrowserManager,
   frmMultiAgentWorkspace, frmExecutionPlansConfig, frmKnowledgeBaseConfig, frmTheBrainConfig,
+  uExecutionPlanResume,
   uBrowserPermissions, frmBrowserConfirm,
   frmOpenMarkdown, frmHelp, frmPlanBuildConfirm, frmMcpPlugins,   uGlobalConfigBootstrap, uAppDatabase, uRepositoryInterfaces,
   uTraceReplay, uTraceExport, uLlmToolCalling, LazUTF8
@@ -2790,6 +2791,7 @@ procedure TLazyCodingAgentForm.ActivateWorkspace(const AWorkspaceId: string);
 var
   Entry: TWorkspaceEntry;
   Sid: string;
+  MdErr: string;
 begin
   if not FRegistry.FindById(AWorkspaceId, Entry) then begin
     DeactivateWorkspace;
@@ -2819,6 +2821,9 @@ begin
   FRegistry.Save;
 
   EnsureActiveHub;
+  ReconcileExecutionPlans(Entry.Id, Entry.FolderPath, MdErr);
+  if MdErr <> '' then
+    StatusBar1.SimpleText := MdErr;
   FCurrentSessionId := Entry.LastSessionId;
   if FCurrentSessionId = '' then
     FCurrentSessionId := ActiveStore.GetLastSessionId;

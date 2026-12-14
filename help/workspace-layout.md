@@ -35,7 +35,7 @@ Icons are tooltipped; the active rail button stays **down** (speed-button group)
 
 Three roadmap capabilities still open as **modal setup dialogs** from the **Workspace** menu (same pattern as **Project Rules**): each shows a **COMING SOON** banner, disabled preview controls, and a read-only roadmap list. Nothing is saved there yet.
 
-**Workspace → Execution Plans…** is the live **project tracker** for the active workspace: choose a plan, see tasks in order with status and blocker, **Refresh**, **+ New plan** (empty plan allowed), **Approve** for human approval on a task, and **Open evidence** to show a linked saved trace in **Execution Detail** (no model call). Status is stored in the workspace database; the app also writes `.plan/execution/<planId>/progress.md` under the workspace folder.
+**Workspace → Execution Plans…** is the live **project tracker** for the active workspace: choose a plan, see tasks in order with status and blocker, **Refresh**, **+ New plan** (empty plan allowed), **Approve** for human approval on a task, and **Open evidence** to show a linked saved trace in **Execution Detail** (no model call). Status is stored in the workspace database; the app also writes `.plan/execution/<planId>/progress.md` under the workspace folder. After a restart, when you open a workspace, any task that was still **running** is shown as **blocked** with an interrupted-by-restart note and is not executed again until you act on it.
 
 | Menu item | Purpose |
 | --- | --- |

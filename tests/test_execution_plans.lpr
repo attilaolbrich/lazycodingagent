@@ -3,7 +3,8 @@ program test_execution_plans;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, Classes, uAppDatabase, uRepositoryInterfaces, uExecutionPlanMarkdown;
+  SysUtils, StrUtils, Classes, uAppDatabase, uRepositoryInterfaces,
+  uExecutionPlanMarkdown, uExecutionPlanResume;
 
 function TempDataRoot: string;
 begin
@@ -226,8 +227,99 @@ begin
   end;
 end;
 
+function CountPhrase(const AText, APhrase: string): Integer;
+var
+  P: Integer;
+begin
+  Result := 0;
+  P := 1;
+  while P > 0 do begin
+    P := PosEx(APhrase, AText, P);
+    if P > 0 then begin
+      Inc(Result);
+      P := P + Length(APhrase);
+    end;
+  end;
+end;
+
+procedure TestReconcileExecutionPlans;
+const
+  WsId = 'test-ws-resume';
+  PlanId = 'planR';
+var
+  Repo: IExecutionPlanRepository;
+  Task: TExecutionTaskRow;
+  WsRoot, Err, Blocker, SrcPath, Src: string;
+  SL: TStringList;
+begin
+  WsRoot := TempWorkspaceRoot;
+  TAppDatabase.SetConfigRootOverride(TempDataRoot);
+  TAppDatabase.OpenWorkspace(WsId);
+  try
+    Repo := TAppDatabase.ExecutionPlans(WsId);
+    Repo.UpsertPlan(PlanId, 'Resume', '.plan/execution/planR');
+
+    FillChar(Task, SizeOf(Task), 0);
+    Task.PlanId := PlanId;
+    Task.TaskId := '001';
+    Task.DisplayOrder := 1;
+    Task.Title := 'Done';
+    Task.Status := 'completed';
+    Task.DependsOnJson := '[]';
+    Task.ApprovalStatus := 'none';
+    Task.VerificationPassed := True;
+    Repo.UpsertTask(Task);
+
+    FillTask(Task, PlanId, '002', 2, 'Running', 'running', '["001"]');
+    Repo.UpsertTask(Task);
+    FillTask(Task, PlanId, '003', 3, 'Waiting', 'pending', '["001"]');
+    Repo.UpsertTask(Task);
+
+    ReconcileExecutionPlans(WsId, WsRoot, Err);
+    if Err <> '' then
+      Fail('Unexpected markdown error: ' + Err);
+    if TaskStatus(Repo, PlanId, '001') <> 'completed' then
+      Fail('001 should stay completed');
+    if TaskStatus(Repo, PlanId, '002') <> 'blocked' then
+      Fail('002 should be blocked');
+    Blocker := TaskBlocker(Repo, PlanId, '002');
+    if CountPhrase(Blocker, 'Not re-run') <> 1 then
+      Fail('002 blocker should contain Not re-run once');
+    if TaskStatus(Repo, PlanId, '003') <> 'pending' then
+      Fail('003 should stay pending');
+
+    ReconcileExecutionPlans(WsId, WsRoot, Err);
+    if TaskStatus(Repo, PlanId, '001') <> 'completed' then
+      Fail('001 should stay completed after second reconcile');
+    if TaskStatus(Repo, PlanId, '003') <> 'pending' then
+      Fail('003 should stay pending after second reconcile');
+    Blocker := TaskBlocker(Repo, PlanId, '002');
+    if CountPhrase(Blocker, 'Not re-run') <> 1 then
+      Fail('002 blocker should not duplicate Not re-run');
+  finally
+    TAppDatabase.CloseWorkspace(WsId);
+    TAppDatabase.ClearConfigRootOverride;
+  end;
+
+  SrcPath := ExpandFileName(ExtractFilePath(ParamStr(0)) + '../uExecutionPlanResume.pas');
+  if not FileExists(SrcPath) then
+    Fail('Missing unit source: ' + SrcPath);
+  SL := TStringList.Create;
+  try
+    SL.LoadFromFile(SrcPath);
+    Src := SL.Text;
+    if Pos('uAgentTools', Src) > 0 then
+      Fail('uExecutionPlanResume must not use uAgentTools');
+    if Pos('uLlmClient', Src) > 0 then
+      Fail('uExecutionPlanResume must not use uLlmClient');
+  finally
+    SL.Free;
+  end;
+end;
+
 begin
   TestExecutionPlanFlow;
   TestListPlansOrder;
+  TestReconcileExecutionPlans;
   WriteLn('Execution plan tests passed.');
 end.
