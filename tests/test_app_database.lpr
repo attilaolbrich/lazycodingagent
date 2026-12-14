@@ -30,6 +30,8 @@ begin
       Fail('Global database must not have sessions table');
     if TAppDatabase.TableExists(adsGlobal, '', 'messages') then
       Fail('Global database must not have messages table');
+    if TAppDatabase.TableExists(adsGlobal, '', 'execution_traces') then
+      Fail('Global database must not have execution_traces table');
     TAppDatabase.GlobalSettings.SetString('m0.probe', Probe);
   finally
     TAppDatabase.CloseGlobal;
@@ -59,14 +61,18 @@ begin
   TAppDatabase.SetConfigRootOverride(TempDataRoot);
   TAppDatabase.OpenWorkspace(WsId);
   try
-    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 1 then
-      Fail('Expected schema version 1 on workspace database');
+    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 2 then
+      Fail('Expected schema version 2 on workspace database');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'sessions') then
       Fail('Workspace missing sessions table');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'messages') then
       Fail('Workspace missing messages table');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'session_prefs') then
       Fail('Workspace missing session_prefs table');
+    if not TAppDatabase.TableExists(adsWorkspace, WsId, 'execution_traces') then
+      Fail('Workspace missing execution_traces table');
+    if not TAppDatabase.TableExists(adsWorkspace, WsId, 'execution_trace_entries') then
+      Fail('Workspace missing execution_trace_entries table');
     if TAppDatabase.TableExists(adsWorkspace, WsId, 'workspaces') then
       Fail('Workspace must not have workspaces table');
     if TAppDatabase.TableExists(adsWorkspace, WsId, 'llm_providers') then
@@ -85,8 +91,123 @@ begin
     Fail('workspace.db was not created at ' + DbPath);
   TAppDatabase.OpenWorkspace(WsId);
   try
-    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 1 then
+    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 2 then
       Fail('Workspace schema version mismatch after reopen');
+  finally
+    TAppDatabase.CloseWorkspace(WsId);
+  end;
+end;
+
+procedure TestExecutionTraces;
+const
+  WsId = 'test-ws-trace';
+var
+  Repo: IExecutionTraceRepository;
+  TraceId, SessId, CreatedAt: string;
+  Rows: TTraceEntryRows;
+  Row: TTraceEntryRow;
+  I: Integer;
+  BadThrown: Boolean;
+begin
+  TAppDatabase.SetConfigRootOverride(TempDataRoot);
+  TAppDatabase.OpenWorkspace(WsId);
+  try
+    Repo := TAppDatabase.ExecutionTraces(WsId);
+    TraceId := Repo.StartTrace('sess-1');
+    if not Repo.FindTrace(TraceId, SessId, CreatedAt) then
+      Fail('FindTrace should find new trace');
+    if SessId <> 'sess-1' then
+      Fail('Trace session id mismatch');
+
+  Row.Seq := 0;
+  Row.CreatedAt := '';
+  Row.SummaryText := 'sum-prompt';
+  Row.PayloadText := 'prompt-body';
+  Row.ToolName := '';
+  Row.ToolArgsJson := '';
+  Row.ToolOutputJson := '';
+  Row.ToolSuccess := False;
+  Row.Step := 0;
+  Row.MaxSteps := 0;
+  Row.Kind := 'user_prompt';
+  Repo.AppendEntry(TraceId, Row);
+
+  Row.Kind := 'tool';
+  Row.SummaryText := 'sum-tool';
+  Row.PayloadText := 'tool-body';
+  Row.ToolName := 'Shell';
+  Row.ToolArgsJson := '{"command":"echo hi"}';
+  Row.ToolOutputJson := '{"out":"hi"}';
+  Row.ToolSuccess := True;
+  Row.Step := 2;
+  Row.MaxSteps := 8;
+  Repo.AppendEntry(TraceId, Row);
+
+  Row.Kind := 'assistant';
+  Row.SummaryText := 'sum-assistant';
+  Row.PayloadText := 'assistant-body';
+  Row.ToolName := '';
+  Row.ToolArgsJson := '';
+  Row.ToolOutputJson := '';
+  Row.ToolSuccess := False;
+  Row.Step := 0;
+  Row.MaxSteps := 0;
+  Repo.AppendEntry(TraceId, Row);
+
+  Row.Kind := 'llm_wire';
+  Row.SummaryText := 'sum-wire';
+  Row.PayloadText := 'wire-body';
+  Repo.AppendEntry(TraceId, Row);
+  finally
+    TAppDatabase.CloseWorkspace(WsId);
+  end;
+
+  TAppDatabase.OpenWorkspace(WsId);
+  try
+    Repo := TAppDatabase.ExecutionTraces(WsId);
+    Repo.LoadEntries(TraceId, Rows);
+    if Length(Rows) <> 4 then
+      Fail('Expected 4 trace entries after reopen');
+    if Rows[0].Seq <> 1 then Fail('Entry 1 seq');
+    if Rows[0].PayloadText <> 'prompt-body' then Fail('Entry 1 payload');
+    if Rows[1].Seq <> 2 then Fail('Entry 2 seq');
+    if Rows[1].Kind <> 'tool' then Fail('Entry 2 kind');
+    if Rows[1].ToolName <> 'Shell' then Fail('Entry 2 tool name');
+    if Rows[1].ToolArgsJson <> '{"command":"echo hi"}' then Fail('Entry 2 tool args');
+    if Rows[1].ToolOutputJson <> '{"out":"hi"}' then Fail('Entry 2 tool output');
+    if not Rows[1].ToolSuccess then Fail('Entry 2 tool success');
+    if Rows[1].Step <> 2 then Fail('Entry 2 step');
+    if Rows[1].MaxSteps <> 8 then Fail('Entry 2 max_steps');
+    if Rows[2].PayloadText <> 'assistant-body' then Fail('Entry 3 payload');
+    if Rows[3].PayloadText <> 'wire-body' then Fail('Entry 4 payload');
+    for I := 0 to High(Rows) do
+      if Rows[I].Seq <> I + 1 then
+        Fail('Entries not in seq order');
+
+    Repo.DeleteTrace(TraceId);
+    Repo.LoadEntries(TraceId, Rows);
+    if Length(Rows) <> 0 then
+      Fail('Entries should be gone after DeleteTrace');
+    if Repo.FindTrace(TraceId, SessId, CreatedAt) then
+      Fail('Trace should be gone after DeleteTrace');
+
+    TraceId := Repo.StartTrace('sess-2');
+    Row.Seq := 0;
+    Row.Kind := 'assistant';
+    Row.PayloadText := 'only-one';
+    Repo.AppendEntry(TraceId, Row);
+    BadThrown := False;
+    Row.Kind := 'nope';
+    try
+      Repo.AppendEntry(TraceId, Row);
+    except
+      BadThrown := True;
+    end;
+    if not BadThrown then
+      Fail('Invalid kind should raise');
+    Repo.LoadEntries(TraceId, Rows);
+    if Length(Rows) <> 1 then
+      Fail('Invalid kind must not add a row');
   finally
     TAppDatabase.CloseWorkspace(WsId);
   end;
@@ -203,6 +324,7 @@ begin
   TestGlobalRoundTrip(Probe);
   TestSyntaxSchemes;
   TestWorkspaceSchema;
+  TestExecutionTraces;
   TestRejectBadWorkspaceIds;
   TAppDatabase.ClearConfigRootOverride;
   WriteLn('SQLite app database tests passed.');

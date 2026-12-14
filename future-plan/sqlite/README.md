@@ -24,7 +24,7 @@ The active rule is in [vision-implementation/README.md](../../vision-implementat
 | [x] | m1e | [m1-read-through-chat-sessions.md](m1-read-through-chat-sessions.md) | `uChatSessionStore` → SQLite (vision 002) |
 | [x] | m1f | [m1-read-through-syntax-schemes.md](m1-read-through-syntax-schemes.md) | `uSyntaxSchemeRegistry` → SQLite (vision 003) |
 | [x] | m1g | [m1-startup-open-global-db.md](m1-startup-open-global-db.md) | Open `global.db` at app startup |
-| [ ] | m5 | [m5-user-help-storage.md](m5-user-help-storage.md) | In-app User Guide (storage topics) |
+| [x] | m5 | [m5-user-help-storage.md](m5-user-help-storage.md) | In-app User Guide (storage topics) |
 | [ ] | m6a | [m6-rag-schema-migration.md](m6-rag-schema-migration.md) | RAG tables + FTS5 (future) |
 | [ ] | m6b | [m6-rag-hybrid-retrieval.md](m6-rag-hybrid-retrieval.md) | Hybrid retrieval Phase A |
 | [ ] | m6c | [m6-remote-knowledge-brain-backends.md](m6-remote-knowledge-brain-backends.md) | Remote KB / Brain APIs |
@@ -48,7 +48,7 @@ One-shot INI/JSON importers, startup orchestrator, `.bak` rename, and `LAZYCODIN
 | --- | --- |
 | M0 | Static engine, migration v1, first repository, tests (done) |
 | M1 | Workspace chat schema, chat store, and syntax schemes in SQLite (done). No JSON import |
-| M5 | User-facing help for storage layout and backup (vision 004; not done) |
+| M5 | User-facing help for storage layout and backup (vision 004; done) |
 | M6+ | Knowledge base / RAG (after M5) |
 
 Recovery for app settings: quit the app, restore or replace `global.db` from backup ([help/app-data-storage.md](../../help/app-data-storage.md)).

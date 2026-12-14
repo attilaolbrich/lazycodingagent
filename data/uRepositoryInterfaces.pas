@@ -166,6 +166,30 @@ type
     procedure SetPref(const AKey, AValue: string);
   end;
 
+  TTraceEntryRow = record
+    Seq: Integer;
+    Kind: string;
+    CreatedAt: string;
+    SummaryText: string;
+    PayloadText: string;
+    ToolName: string;
+    ToolArgsJson: string;
+    ToolOutputJson: string;
+    ToolSuccess: Boolean;
+    Step: Integer;
+    MaxSteps: Integer;
+  end;
+  TTraceEntryRows = array of TTraceEntryRow;
+
+  IExecutionTraceRepository = interface
+    ['{D1A4E6B8-0C72-4F55-8A19-3B6D7E2C9041}']
+    function StartTrace(const ASessionId: string): string;
+    procedure AppendEntry(const ATraceId: string; const AEntry: TTraceEntryRow);
+    procedure LoadEntries(const ATraceId: string; out ARows: TTraceEntryRows);
+    function FindTrace(const ATraceId: string; out ASessionId, ACreatedAt: string): Boolean;
+    procedure DeleteTrace(const ATraceId: string);
+  end;
+
 implementation
 
 end.

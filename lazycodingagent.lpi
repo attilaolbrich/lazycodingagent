@@ -664,6 +664,10 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="data\sqlite\uSqliteExecutionTraceRepository.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="uBuiltinSchemeJson.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

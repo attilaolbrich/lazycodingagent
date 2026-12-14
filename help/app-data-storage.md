@@ -33,6 +33,7 @@ In **`workspaces/<workspaceId>/workspace.db`:**
 - Chat sessions and messages for that workspace
 - Session preferences, including the last active session id
 - Per-session permission flags
+- Redacted execution traces for that workspace (prompts, tool calls, and assistant text already redacted before they are stored).
 
 These stay on disk and are not stored in SQLite:
 
