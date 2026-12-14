@@ -33,7 +33,7 @@ Icons are tooltipped; the active rail button stays **down** (speed-button group)
 
 ## Roadmap setup dialogs (Workspace menu)
 
-Three roadmap capabilities still open as **modal setup dialogs** from the **Workspace** menu (same pattern as **Project Rules**): each shows a **COMING SOON** banner, disabled preview controls, and a read-only roadmap list. Nothing is saved there yet.
+**Multi-Agent Workspace…** and **The Brain…** still open as **modal setup dialogs** from the **Workspace** menu (same pattern as **Project Rules**): a **COMING SOON** banner, disabled preview controls, and a read-only roadmap list. Nothing is saved there yet.
 
 **Workspace → Execution Plans…** is the live **project tracker** for the active workspace: choose a plan, see tasks in order with status and blocker, **Refresh**, **+ New plan** (empty plan allowed), **Approve** for human approval on a task, and **Open evidence** to show a linked saved trace in **Execution Detail** (no model call). Status is stored in the workspace database; the app also writes `.plan/execution/<planId>/progress.md` under the workspace folder. After a restart, when you open a workspace, any task that was still **running** is shown as **blocked** with an interrupted-by-restart note and is not executed again until you act on it.
 
@@ -41,7 +41,7 @@ Three roadmap capabilities still open as **modal setup dialogs** from the **Work
 | --- | --- |
 | **Multi-Agent Workspace…** | Preview agent roles and workflow configuration. |
 | **Execution Plans…** | Project-level execution plans and tasks from the workspace database; markdown copy under `.plan/execution/<planId>/progress.md`. Not the same as **Tasks & Plans** on the nav rail (session todos from the agent todo tool). |
-| **Workspace Knowledge Base…** | Preview knowledge sources and indexing. |
+| **Workspace Knowledge Base…** | Add a Markdown or text file from the workspace or pasted text, list sources, remove one after confirm, reindex the selected source, and cancel the running job. URL, PDF, and Confluence ingest are not available yet. Ingest and embedding run off the UI thread. |
 | **The Brain…** | Preview optional learning and memory settings. |
 
 The **Workspace** menu also lists navigation shortcuts (Workspace, Projects, Agents, …) that switch the left panel; roadmap items above are separate configuration entry points.

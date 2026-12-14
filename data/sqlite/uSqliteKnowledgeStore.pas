@@ -24,6 +24,8 @@ type
       out ADocumentId, AContentHash: string): Boolean;
     procedure UpsertDocument(const AId, ASourceId, ATitle, ALoc, AContentHash: string);
     procedure ListSources(AIds, AKinds, AUris: TStringList);
+    procedure DeleteSource(const ASourceId: string);
+    procedure ListDocuments(const ASourceId: string; AIds, ATitles, ALocs: TStringList);
     function FindDocument(const ADocumentId: string; out ATitle, ALoc: string): Boolean;
     procedure ListChunks(const ADocumentId: string; out AChunks: TKnowledgeChunkRows);
     function UpsertChunk(const AChunk: TKnowledgeChunkRow): string;
@@ -481,6 +483,50 @@ begin
       AIds.Add(ColumnText(Stmt, 0));
       AKinds.Add(ColumnText(Stmt, 1));
       AUris.Add(ColumnText(Stmt, 2));
+    end;
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+end;
+
+procedure TSqliteKnowledgeStore.DeleteSource(const ASourceId: string);
+var
+  Stmt: PSqlite3Stmt;
+begin
+  if Trim(ASourceId) = '' then
+    Exit;
+  SqliteCheck(sqlite3_prepare_v2(FDb,
+    'DELETE FROM knowledge_sources WHERE id=?1',
+    -1, @Stmt, nil), FDb, 'delete source');
+  try
+    SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(ASourceId)), -1,
+      SQLITE_TRANSIENT), FDb, 'bind');
+    SqliteStepDone(sqlite3_step(Stmt), FDb, 'delete source');
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+end;
+
+procedure TSqliteKnowledgeStore.ListDocuments(const ASourceId: string;
+  AIds, ATitles, ALocs: TStringList);
+var
+  Stmt: PSqlite3Stmt;
+begin
+  if (AIds = nil) or (ATitles = nil) or (ALocs = nil) then
+    Exit;
+  AIds.Clear;
+  ATitles.Clear;
+  ALocs.Clear;
+  SqliteCheck(sqlite3_prepare_v2(FDb,
+    'SELECT id, title, loc FROM documents WHERE source_id=?1 ORDER BY title',
+    -1, @Stmt, nil), FDb, 'list documents');
+  try
+    SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(ASourceId)), -1,
+      SQLITE_TRANSIENT), FDb, 'bind');
+    while sqlite3_step(Stmt) = SQLITE_ROW do begin
+      AIds.Add(ColumnText(Stmt, 0));
+      ATitles.Add(ColumnText(Stmt, 1));
+      ALocs.Add(ColumnText(Stmt, 2));
     end;
   finally
     sqlite3_finalize(Stmt);

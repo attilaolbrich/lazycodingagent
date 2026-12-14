@@ -49,6 +49,10 @@ type
     function FindDocumentByLoc(const ASourceId, ALoc: string;
       out ADocumentId, AContentHash: string): Boolean;
     procedure UpsertDocument(const AId, ASourceId, ATitle, ALoc, AContentHash: string);
+    procedure ListSources(AIds, AKinds, AUris: TStringList);
+    procedure DeleteSource(const ASourceId: string);
+    procedure ListDocuments(const ASourceId: string; AIds, ATitles, ALocs: TStringList);
+    function FindDocument(const ADocumentId: string; out ATitle, ALoc: string): Boolean;
     procedure ListChunks(const ADocumentId: string; out AChunks: TKnowledgeChunkRows);
     function UpsertChunk(const AChunk: TKnowledgeChunkRow): string;
     procedure DeleteChunk(const AChunkId: string);
@@ -104,6 +108,27 @@ end;
 procedure TFakeKnowledgeStore.UpsertDocument(const AId, ASourceId, ATitle, ALoc,
   AContentHash: string);
 begin
+end;
+
+procedure TFakeKnowledgeStore.ListSources(AIds, AKinds, AUris: TStringList);
+begin
+end;
+
+procedure TFakeKnowledgeStore.DeleteSource(const ASourceId: string);
+begin
+end;
+
+procedure TFakeKnowledgeStore.ListDocuments(const ASourceId: string;
+  AIds, ATitles, ALocs: TStringList);
+begin
+end;
+
+function TFakeKnowledgeStore.FindDocument(const ADocumentId: string;
+  out ATitle, ALoc: string): Boolean;
+begin
+  Result := False;
+  ATitle := '';
+  ALoc := '';
 end;
 
 procedure TFakeKnowledgeStore.ListChunks(const ADocumentId: string;
@@ -376,6 +401,56 @@ begin
     Fail(Format('Expected 1 UpsertChunk, got %d', [Fake.UpsertChunkCount]));
 end;
 
+procedure TestDeleteSourceRemovesFts(const WsRoot: string);
+const
+  WsId = 'test-ws-delete';
+var
+  Ingest: IKnowledgeIngest;
+  Req: TIngestRequest;
+  JobId: string;
+  Job: TIngestJobRow;
+  Store: IKnowledgeStore;
+  DbPath: string;
+  DocIds, Titles, Locs: TStringList;
+begin
+  DbPath := WorkspaceDbPath(WsId);
+  SaveTextFile(IncludeTrailingPathDelimiter(WsRoot) + 'notes.md',
+    LongZephyrBody('ZephyrDeleteToken '));
+
+  TAppDatabase.OpenWorkspace(WsId);
+  try
+    Ingest := CreateLocalKnowledgeIngest;
+    FillChar(Req, SizeOf(Req), 0);
+    Req.WorkspaceRoot := WsRoot;
+    Req.Kind := 'file';
+    Req.Locator := 'notes.md';
+    JobId := Ingest.Start(WsId, Req);
+    if not Ingest.GetJob(WsId, JobId, Job) or (Job.Status <> 'done') then
+      Fail('Delete test ingest expected done');
+    if ProbeFtsCount(DbPath, 'ZephyrDeleteToken') < 1 then
+      Fail('FTS ZephyrDeleteToken expected >= 1 before delete');
+
+    Store := TAppDatabase.KnowledgeStore(WsId);
+    Store.DeleteSource('file:notes.md');
+    if ProbeFtsCount(DbPath, 'ZephyrDeleteToken') <> 0 then
+      Fail('FTS ZephyrDeleteToken expected 0 after delete');
+    DocIds := TStringList.Create;
+    Titles := TStringList.Create;
+    Locs := TStringList.Create;
+    try
+      Store.ListDocuments('file:notes.md', DocIds, Titles, Locs);
+      if DocIds.Count <> 0 then
+        Fail('ListDocuments expected no rows after delete');
+    finally
+      DocIds.Free;
+      Titles.Free;
+      Locs.Free;
+    end;
+  finally
+    TAppDatabase.CloseWorkspace(WsId);
+  end;
+end;
+
 procedure TestIngestUnitHygiene;
 var
   Path, Src: string;
@@ -406,6 +481,7 @@ begin
   TestInvalidPath(WsRoot);
   TestOversizedFile(WsRoot);
   TestCancelBetweenChunks;
+  TestDeleteSourceRemovesFts(WsRoot);
   TestIngestUnitHygiene;
   WriteLn('Knowledge ingest tests passed.');
 end.

@@ -6,7 +6,9 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls,
-  LcaPaintButton, LcaPaintComboBox, uAppTypes, LcaTheme, uFutureFeatureFormCommon;
+  LcaPaintButton, LcaPaintComboBox, uAppTypes, LcaTheme, uFutureFeatureFormCommon,
+  uRepositoryInterfaces, uAppDatabase, uKnowledgeBackend, uKnowledgeIngest,
+  uEmbeddingProvider, uSecurityManager, LcaThemedMessageBox;
 
 type
   { TKnowledgeBaseConfigForm }
@@ -20,38 +22,246 @@ type
     cboSourceType: TLcaPaintComboBox;
     pnlActions: TPanel;
     btnAddSource: TLcaPaintButton;
+    btnRemove: TLcaPaintButton;
     btnReindex: TLcaPaintButton;
+    btnCancel: TLcaPaintButton;
+    pnlPaste: TPanel;
+    memPaste: TMemo;
+    lblLastError: TLabel;
     memRoadmap: TMemo;
     pnlBottom: TPanel;
     btnClose: TLcaPaintButton;
+    procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure btnCloseClick(Sender: TObject);
+    procedure btnAddSourceClick(Sender: TObject);
+    procedure btnRemoveClick(Sender: TObject);
+    procedure btnReindexClick(Sender: TObject);
+    procedure btnCancelClick(Sender: TObject);
+    procedure cboSourceTypeChange(Sender: TObject);
+    procedure lstSourcesClick(Sender: TObject);
   private
     FTheme: TThemeKind;
+    FWorkspaceId: string;
+    FWorkspaceName: string;
+    FWorkspaceRoot: string;
+    FSourceIds: TStringList;
+    FSourceKinds: TStringList;
+    FSourceUris: TStringList;
+    FJobId: string;
+    FRunning: Boolean;
+    FDestroying: Boolean;
+    FIndexThread: TThread;
+    FPendingError: string;
     procedure ApplyTheme(ATheme: TThemeKind);
+    function HasWorkspace: Boolean;
+    function SelectedSourceIndex: Integer;
+    procedure RefreshSources;
+    procedure UpdateActionButtons;
+    procedure SetNoWorkspaceState;
+    procedure StopWorkerAndWait;
+    procedure StartIndexWorker(AEmbedOnly: Boolean; const AReq: TIngestRequest;
+      ADocIds: TStringList);
+    procedure OnIndexFinished(Sender: TObject);
+    class function NormalizeLocator(const ALocator: string): string;
   public
     class function Execute(AOwner: TComponent; ATheme: TThemeKind;
-      const AWorkspaceName: string): Boolean;
+      const AWorkspaceId, AWorkspaceName, AWorkspaceRoot: string): Boolean;
   end;
 
 implementation
 
 {$R *.lfm}
 
+type
+  TKnowledgeIndexThread = class(TThread)
+  private
+    FWorkspaceId: string;
+    FRequest: TIngestRequest;
+    FEmbedOnly: Boolean;
+    FDocIds: TStringList;
+    FJobId: string;
+    FIngest: IKnowledgeIngest;
+    FCancelEmbed: Boolean;
+    FErrorMsg: string;
+    FOnDone: TNotifyEvent;
+    function CheckCancelled: Boolean;
+    function MakeProvider(out AProvider: IEmbeddingProvider; out AErr: string): Boolean;
+    procedure FinishOnMain;
+  public
+    constructor Create(const AWorkspaceId: string; const AReq: TIngestRequest;
+      AEmbedOnly: Boolean; ADocIds: TStringList; AOnDone: TNotifyEvent);
+    destructor Destroy; override;
+    procedure Execute; override;
+    procedure RequestCancelEmbed;
+    property JobId: string read FJobId;
+    property CompletionError: string read FErrorMsg;
+  end;
+
+function ThreadNormalizeLocator(const ALocator: string): string;
+begin
+  Result := StringReplace(ALocator, PathDelim, '/', [rfReplaceAll]);
+end;
+
+constructor TKnowledgeIndexThread.Create(const AWorkspaceId: string;
+  const AReq: TIngestRequest; AEmbedOnly: Boolean; ADocIds: TStringList;
+  AOnDone: TNotifyEvent);
+begin
+  inherited Create(True);
+  FreeOnTerminate := False;
+  FWorkspaceId := AWorkspaceId;
+  FRequest := AReq;
+  FEmbedOnly := AEmbedOnly;
+  FDocIds := TStringList.Create;
+  if ADocIds <> nil then
+    FDocIds.Assign(ADocIds);
+  FJobId := '';
+  FIngest := CreateKnowledgeIngest;
+  FCancelEmbed := False;
+  FErrorMsg := '';
+  FOnDone := AOnDone;
+end;
+
+destructor TKnowledgeIndexThread.Destroy;
+begin
+  FDocIds.Free;
+  inherited Destroy;
+end;
+
+procedure TKnowledgeIndexThread.RequestCancelEmbed;
+begin
+  FCancelEmbed := True;
+end;
+
+function TKnowledgeIndexThread.CheckCancelled: Boolean;
+var
+  Job: TIngestJobRow;
+begin
+  if FCancelEmbed then
+    Exit(True);
+  if FJobId <> '' then
+    Result := FIngest.GetJob(FWorkspaceId, FJobId, Job) and
+      (Job.Cancelled or SameText(Job.Status, 'cancelled'))
+  else
+    Result := False;
+end;
+
+function TKnowledgeIndexThread.MakeProvider(out AProvider: IEmbeddingProvider;
+  out AErr: string): Boolean;
+var
+  Kind, Endpoint, StoredKey, Key: string;
+  Vec: TEmbeddingVector;
+begin
+  AErr := '';
+  if TAppDatabase.GlobalSettings.TryGet('embed.provider', Kind) and
+     SameText(Trim(Kind), 'http') then begin
+    Endpoint := '';
+    Key := '';
+    TAppDatabase.GlobalSettings.TryGet('embed.endpoint', Endpoint);
+    if TAppDatabase.GlobalSettings.TryGet('embed.api_key', StoredKey) then
+      Key := DecryptSecret(StoredKey);
+    AProvider := CreateHttpEmbeddingProvider(Endpoint, Key, 30000);
+  end else
+    AProvider := CreateDeterministicEmbedding;
+  Result := AProvider.Embed('knowledge', Vec, AErr);
+end;
+
+procedure TKnowledgeIndexThread.FinishOnMain;
+begin
+  if Assigned(FOnDone) then
+    FOnDone(Self);
+end;
+
+procedure TKnowledgeIndexThread.Execute;
+var
+  Store: IKnowledgeStore;
+  Job: TIngestJobRow;
+  Provider: IEmbeddingProvider;
+  ProbeErr: string;
+  DocIds, Titles, Locs: TStringList;
+  DocId, DocHash: string;
+  Loc, SourceId: string;
+  I: Integer;
+begin
+  try
+    TAppDatabase.OpenWorkspace(FWorkspaceId);
+    Store := TAppDatabase.KnowledgeStore(FWorkspaceId);
+    if not FEmbedOnly then begin
+      FJobId := FIngest.Start(FWorkspaceId, FRequest);
+      if not FIngest.GetJob(FWorkspaceId, FJobId, Job) then begin
+        FErrorMsg := 'Ingest job not found.';
+        Exit;
+      end;
+      if SameText(Job.Status, 'error') then begin
+        FErrorMsg := Job.ErrorMessage;
+        Exit;
+      end;
+      if Job.Cancelled or SameText(Job.Status, 'cancelled') then begin
+        FErrorMsg := 'Cancelled.';
+        Exit;
+      end;
+      if not SameText(Job.Status, 'done') then begin
+        FErrorMsg := 'Ingest finished with status: ' + Job.Status;
+        Exit;
+      end;
+    end;
+
+    if not MakeProvider(Provider, ProbeErr) then begin
+      FErrorMsg := ProbeErr;
+      Exit;
+    end;
+
+    DocIds := TStringList.Create;
+    try
+      if FEmbedOnly then
+        DocIds.Assign(FDocIds)
+      else if SameText(FRequest.Kind, 'file') then begin
+        Loc := ThreadNormalizeLocator(FRequest.Locator);
+        SourceId := 'file:' + Loc;
+        if Store.FindDocumentByLoc(SourceId, Loc, DocId, DocHash) then
+          DocIds.Add(DocId);
+      end else if SameText(FRequest.Kind, 'text') then begin
+        Titles := TStringList.Create;
+        Locs := TStringList.Create;
+        try
+          Store.ListDocuments('text', DocIds, Titles, Locs);
+        finally
+          Titles.Free;
+          Locs.Free;
+        end;
+      end;
+
+      for I := 0 to DocIds.Count - 1 do
+        EmbedMissingChunks(Store, Provider, DocIds[I], @CheckCancelled);
+      if CheckCancelled then
+        FErrorMsg := 'Cancelled.';
+    finally
+      DocIds.Free;
+    end;
+  except
+    on E: Exception do
+      FErrorMsg := E.Message;
+  end;
+  Synchronize(@FinishOnMain);
+end;
+
+class function TKnowledgeBaseConfigForm.NormalizeLocator(const ALocator: string): string;
+begin
+  Result := StringReplace(ALocator, PathDelim, '/', [rfReplaceAll]);
+end;
+
 class function TKnowledgeBaseConfigForm.Execute(AOwner: TComponent; ATheme: TThemeKind;
-  const AWorkspaceName: string): Boolean;
+  const AWorkspaceId, AWorkspaceName, AWorkspaceRoot: string): Boolean;
 var
   Dlg: TKnowledgeBaseConfigForm;
 begin
   Dlg := TKnowledgeBaseConfigForm.Create(AOwner);
   try
     Dlg.FTheme := ATheme;
-    if Trim(AWorkspaceName) <> '' then
-      Dlg.lblSubtitle.Caption := 'Workspace: ' + AWorkspaceName +
-        ' — knowledge sources and RAG indexing are not available yet.'
-    else
-      Dlg.lblSubtitle.Caption :=
-        'Configure workspace knowledge sources (coming soon).';
+    Dlg.FWorkspaceId := AWorkspaceId;
+    Dlg.FWorkspaceName := AWorkspaceName;
+    Dlg.FWorkspaceRoot := AWorkspaceRoot;
     Dlg.ApplyTheme(ATheme);
     Dlg.ShowModal;
     Result := True;
@@ -60,40 +270,344 @@ begin
   end;
 end;
 
+function TKnowledgeBaseConfigForm.HasWorkspace: Boolean;
+begin
+  Result := (Trim(FWorkspaceId) <> '') and (Trim(FWorkspaceRoot) <> '');
+end;
+
+function TKnowledgeBaseConfigForm.SelectedSourceIndex: Integer;
+begin
+  Result := lstSources.ItemIndex;
+  if (Result < 0) or (Result >= FSourceIds.Count) then
+    Result := -1;
+end;
+
 procedure TKnowledgeBaseConfigForm.ApplyTheme(ATheme: TThemeKind);
 begin
   FTheme := ATheme;
   ApplyFutureFeatureDialogTheme(Self, ATheme, lblComingSoon, lblTitle, lblSubtitle,
     memRoadmap, pnlBottom);
   pnlActions.Color := ThemePalette(ATheme).Surface;
+  pnlPaste.Color := ThemePalette(ATheme).Surface;
   lblSources.Font.Color := ThemePalette(ATheme).Text;
   lblSourceType.Font.Color := ThemePalette(ATheme).Text;
+  lblLastError.Font.Color := ThemePalette(ATheme).TextMuted;
   ConfigureThemedListBox(lstSources, ATheme);
+  ConfigureThemedMemo(memPaste, ATheme);
+  cboSourceType.ApplyTheme(ATheme);
+end;
+
+procedure TKnowledgeBaseConfigForm.FormCreate(Sender: TObject);
+begin
+  FSourceIds := TStringList.Create;
+  FSourceKinds := TStringList.Create;
+  FSourceUris := TStringList.Create;
+  FJobId := '';
+  FRunning := False;
+  FDestroying := False;
+  FIndexThread := nil;
+end;
+
+procedure TKnowledgeBaseConfigForm.FormDestroy(Sender: TObject);
+begin
+  FDestroying := True;
+  StopWorkerAndWait;
+  FSourceIds.Free;
+  FSourceKinds.Free;
+  FSourceUris.Free;
+end;
+
+procedure TKnowledgeBaseConfigForm.StopWorkerAndWait;
+var
+  Th: TKnowledgeIndexThread;
+begin
+  if FIndexThread = nil then
+    Exit;
+  Th := TKnowledgeIndexThread(FIndexThread);
+  if FJobId <> '' then
+    CreateKnowledgeIngest.RequestCancel(FWorkspaceId, FJobId);
+  Th.RequestCancelEmbed;
+  FIndexThread.WaitFor;
+  FIndexThread.Free;
+  FIndexThread := nil;
+  FJobId := '';
+  FRunning := False;
+end;
+
+procedure TKnowledgeBaseConfigForm.OnIndexFinished(Sender: TObject);
+begin
+  if FDestroying then
+    Exit;
+  if (FIndexThread = nil) or (Sender <> FIndexThread) then
+    Exit;
+  if FPendingError = '' then
+    FPendingError := TKnowledgeIndexThread(FIndexThread).CompletionError;
+  if FIndexThread <> nil then begin
+    FIndexThread.Free;
+    FIndexThread := nil;
+  end;
+  FJobId := '';
+  FRunning := False;
+  lblLastError.Caption := FPendingError;
+  FPendingError := '';
+  UpdateActionButtons;
+  RefreshSources;
+end;
+
+procedure TKnowledgeBaseConfigForm.StartIndexWorker(AEmbedOnly: Boolean;
+  const AReq: TIngestRequest; ADocIds: TStringList);
+var
+  Th: TKnowledgeIndexThread;
+begin
+  if FRunning then
+    Exit;
+  FPendingError := '';
+  lblLastError.Caption := '';
+  FJobId := '';
+  Th := TKnowledgeIndexThread.Create(FWorkspaceId, AReq, AEmbedOnly, ADocIds,
+    @OnIndexFinished);
+  FIndexThread := Th;
+  FRunning := True;
+  UpdateActionButtons;
+  Th.Start;
+end;
+
+procedure TKnowledgeBaseConfigForm.SetNoWorkspaceState;
+begin
+  lblSubtitle.Caption := 'Open a workspace first.';
+  lstSources.Items.Clear;
+  FSourceIds.Clear;
+  FSourceKinds.Clear;
+  FSourceUris.Clear;
+  lblLastError.Caption := '';
+  btnAddSource.Enabled := False;
+  btnRemove.Enabled := False;
+  btnReindex.Enabled := False;
+  btnCancel.Enabled := False;
+  cboSourceType.Enabled := False;
+  memPaste.Enabled := False;
+  lstSources.Enabled := False;
+end;
+
+procedure TKnowledgeBaseConfigForm.RefreshSources;
+var
+  I: Integer;
+  Ids, Kinds, Uris: TStringList;
+begin
+  lstSources.Items.Clear;
+  FSourceIds.Clear;
+  FSourceKinds.Clear;
+  FSourceUris.Clear;
+  if not HasWorkspace then
+    Exit;
+  Ids := TStringList.Create;
+  Kinds := TStringList.Create;
+  Uris := TStringList.Create;
+  try
+    CreateKnowledgeBackend.ListSources(FWorkspaceId, Ids, Kinds, Uris);
+    for I := 0 to Ids.Count - 1 do begin
+      FSourceIds.Add(Ids[I]);
+      FSourceKinds.Add(Kinds[I]);
+      FSourceUris.Add(Uris[I]);
+      lstSources.Items.Add(Ids[I] + ' — ' + Kinds[I] + ' — ' + Uris[I]);
+    end;
+  finally
+    Ids.Free;
+    Kinds.Free;
+    Uris.Free;
+  end;
+  lstSources.ItemIndex := -1;
+end;
+
+procedure TKnowledgeBaseConfigForm.UpdateActionButtons;
+var
+  Idx, TypeIdx: Integer;
+  Running: Boolean;
+begin
+  Running := FRunning;
+  btnCancel.Enabled := Running;
+  if not HasWorkspace then
+    Exit;
+  TypeIdx := cboSourceType.ItemIndex;
+  if TypeIdx < 0 then
+    TypeIdx := 0;
+  if Running then begin
+    btnAddSource.Enabled := False;
+    btnRemove.Enabled := False;
+    btnReindex.Enabled := False;
+    cboSourceType.Enabled := False;
+    memPaste.Enabled := False;
+    lstSources.Enabled := False;
+    Exit;
+  end;
+  lstSources.Enabled := True;
+  cboSourceType.Enabled := True;
+  if (TypeIdx = 0) or (TypeIdx = 1) then
+    btnAddSource.Enabled := True
+  else
+    btnAddSource.Enabled := False;
+  memPaste.Enabled := (TypeIdx = 1);
+  Idx := SelectedSourceIndex;
+  btnRemove.Enabled := Idx >= 0;
+  btnReindex.Enabled := Idx >= 0;
 end;
 
 procedure TKnowledgeBaseConfigForm.FormShow(Sender: TObject);
 begin
   lblTitle.Caption := NavigationFutureFeatureTitle(niKnowledgeBase);
-  FillFutureFeatureRoadmapMemo(niKnowledgeBase, memRoadmap);
-  lstSources.Items.Clear;
-  lstSources.Items.Add('README.md (Markdown — sample)');
-  lstSources.Items.Add('https://example.com/docs (URL — sample)');
   cboSourceType.Items.Clear;
-  cboSourceType.Items.Add('Website URL');
-  cboSourceType.Items.Add('Markdown file');
-  cboSourceType.Items.Add('PDF document');
-  cboSourceType.Items.Add('Free-text entry');
-  cboSourceType.Items.Add('Confluence space');
+  cboSourceType.Items.Add('Markdown or text file');
+  cboSourceType.Items.Add('Pasted text');
+  cboSourceType.Items.Add('Website URL (later)');
+  cboSourceType.Items.Add('PDF document (later)');
+  cboSourceType.Items.Add('Confluence space (later)');
   cboSourceType.ItemIndex := 0;
-  lstSources.Enabled := False;
-  cboSourceType.Enabled := False;
-  btnAddSource.Enabled := False;
-  btnReindex.Enabled := False;
-  memRoadmap.ReadOnly := True;
+  if HasWorkspace then begin
+    lblSubtitle.Caption := 'Workspace: ' + FWorkspaceName;
+    RefreshSources;
+    lblLastError.Caption := '';
+    lstSources.Enabled := True;
+    cboSourceType.Enabled := True;
+  end else
+    SetNoWorkspaceState;
+  UpdateActionButtons;
+end;
+
+procedure TKnowledgeBaseConfigForm.cboSourceTypeChange(Sender: TObject);
+begin
+  if (cboSourceType.ItemIndex >= 2) and (cboSourceType.ItemIndex <= 4) then
+    lblLastError.Caption := 'URL, PDF, and Confluence ingest are not available yet.';
+  UpdateActionButtons;
+end;
+
+procedure TKnowledgeBaseConfigForm.lstSourcesClick(Sender: TObject);
+begin
+  UpdateActionButtons;
+end;
+
+procedure TKnowledgeBaseConfigForm.btnAddSourceClick(Sender: TObject);
+var
+  Dlg: TOpenDialog;
+  Req: TIngestRequest;
+  Loc, RootNorm, FullPath: string;
+begin
+  if not HasWorkspace or FRunning then
+    Exit;
+  FillChar(Req, SizeOf(Req), 0);
+  Req.WorkspaceRoot := FWorkspaceRoot;
+  if cboSourceType.ItemIndex = 0 then begin
+    Dlg := TOpenDialog.Create(nil);
+    try
+      Dlg.Filter := 'Markdown and text (*.md;*.txt)|*.md;*.txt';
+      if not Dlg.Execute then
+        Exit;
+      FullPath := ExpandFileName(Dlg.FileName);
+      RootNorm := IncludeTrailingPathDelimiter(ExpandFileName(FWorkspaceRoot));
+      if (Length(FullPath) >= Length(RootNorm)) and
+         SameText(Copy(FullPath, 1, Length(RootNorm)), RootNorm) then
+        Loc := NormalizeLocator(ExtractRelativePath(RootNorm, FullPath))
+      else
+        Loc := NormalizeLocator(FullPath);
+      Req.Kind := 'file';
+      Req.Locator := Loc;
+    finally
+      Dlg.Free;
+    end;
+  end else if cboSourceType.ItemIndex = 1 then begin
+    if Trim(memPaste.Text) = '' then begin
+      lblLastError.Caption := 'Paste some text first.';
+      Exit;
+    end;
+    Req.Kind := 'text';
+    Req.Text := memPaste.Text;
+    Req.Title := 'Pasted text';
+  end else
+    Exit;
+  StartIndexWorker(False, Req, nil);
+end;
+
+procedure TKnowledgeBaseConfigForm.btnRemoveClick(Sender: TObject);
+var
+  Idx: Integer;
+  Store: IKnowledgeStore;
+begin
+  Idx := SelectedSourceIndex;
+  if (Idx < 0) or FRunning then
+    Exit;
+  if LcaMessageDlg('Workspace Knowledge Base', 'Remove this knowledge source?',
+    mtConfirmation, [mbYes, mbNo], FTheme) <> mrYes then
+    Exit;
+  try
+    Store := TAppDatabase.KnowledgeStore(FWorkspaceId);
+    Store.DeleteSource(FSourceIds[Idx]);
+    lblLastError.Caption := '';
+    RefreshSources;
+    UpdateActionButtons;
+  except
+    on E: Exception do
+      lblLastError.Caption := E.Message;
+  end;
+end;
+
+procedure TKnowledgeBaseConfigForm.btnReindexClick(Sender: TObject);
+var
+  Idx: Integer;
+  Kind, Uri, SourceId: string;
+  Req: TIngestRequest;
+  DocIds, Titles, Locs: TStringList;
+begin
+  Idx := SelectedSourceIndex;
+  if (Idx < 0) or FRunning then
+    Exit;
+  Kind := FSourceKinds[Idx];
+  Uri := FSourceUris[Idx];
+  SourceId := FSourceIds[Idx];
+  if SameText(Kind, 'file') then begin
+    FillChar(Req, SizeOf(Req), 0);
+    Req.WorkspaceRoot := FWorkspaceRoot;
+    Req.Kind := 'file';
+    Req.Locator := Uri;
+    StartIndexWorker(False, Req, nil);
+  end else if SameText(Kind, 'text') then begin
+    DocIds := TStringList.Create;
+    Titles := TStringList.Create;
+    Locs := TStringList.Create;
+    try
+      TAppDatabase.KnowledgeStore(FWorkspaceId).ListDocuments(SourceId, DocIds,
+        Titles, Locs);
+      if DocIds.Count = 0 then begin
+        lblLastError.Caption := 'No documents in this source.';
+        Exit;
+      end;
+      FillChar(Req, SizeOf(Req), 0);
+      StartIndexWorker(True, Req, DocIds);
+    finally
+      Titles.Free;
+      Locs.Free;
+      DocIds.Free;
+    end;
+  end else
+    lblLastError.Caption := 'URL, PDF, and Confluence ingest are not available yet.';
+end;
+
+procedure TKnowledgeBaseConfigForm.btnCancelClick(Sender: TObject);
+var
+  JobId: string;
+begin
+  if not FRunning then
+    Exit;
+  JobId := FJobId;
+  if (JobId = '') and (FIndexThread is TKnowledgeIndexThread) then
+    JobId := TKnowledgeIndexThread(FIndexThread).JobId;
+  if JobId <> '' then
+    CreateKnowledgeIngest.RequestCancel(FWorkspaceId, JobId);
+  if FIndexThread is TKnowledgeIndexThread then
+    TKnowledgeIndexThread(FIndexThread).RequestCancelEmbed;
 end;
 
 procedure TKnowledgeBaseConfigForm.btnCloseClick(Sender: TObject);
 begin
+  StopWorkerAndWait;
   Close;
 end;
 

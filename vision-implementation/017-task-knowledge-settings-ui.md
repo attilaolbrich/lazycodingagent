@@ -79,11 +79,11 @@ lazbuild lazycodingagent.lpi
 
 ## 11. Done when
 
-- [ ] Dialog enables local actions and leaves URL/PDF/Confluence disabled.
-- [ ] Ingest is not called on the UI thread (the worker is visible in the code path the button uses).
-- [ ] Delete-source test shows the chunk is gone from FTS.
-- [ ] Help matches the buttons you enabled.
-- [ ] Checkbox 017 checked, **NEXT** is task 018.
+- [x] Dialog enables local actions and leaves URL/PDF/Confluence disabled.
+- [x] Ingest is not called on the UI thread (the worker is visible in the code path the button uses).
+- [x] Delete-source test shows the chunk is gone from FTS.
+- [x] Help matches the buttons you enabled.
+- [x] Checkbox 017 checked, **NEXT** is task 018.
 
 ## 12. Stop
 

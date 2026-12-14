@@ -9,6 +9,7 @@ uses
 
 function CreateLocalKnowledgeIngest: IKnowledgeIngest;
 function CreateLocalKnowledgeIngestWithStore(AStore: IKnowledgeStore): IKnowledgeIngest;
+function CreateKnowledgeIngest: IKnowledgeIngest;
 
 implementation
 
@@ -83,6 +84,11 @@ end;
 function CreateLocalKnowledgeIngestWithStore(AStore: IKnowledgeStore): IKnowledgeIngest;
 begin
   Result := TLocalKnowledgeIngest.CreateWithStore(AStore);
+end;
+
+function CreateKnowledgeIngest: IKnowledgeIngest;
+begin
+  Result := CreateLocalKnowledgeIngest;
 end;
 
 constructor TLocalKnowledgeIngest.Create;

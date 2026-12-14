@@ -270,6 +270,8 @@ type
       out ADocumentId, AContentHash: string): Boolean;
     procedure UpsertDocument(const AId, ASourceId, ATitle, ALoc, AContentHash: string);
     procedure ListSources(AIds, AKinds, AUris: TStringList);
+    procedure DeleteSource(const ASourceId: string);
+    procedure ListDocuments(const ASourceId: string; AIds, ATitles, ALocs: TStringList);
     function FindDocument(const ADocumentId: string; out ATitle, ALoc: string): Boolean;
     procedure ListChunks(const ADocumentId: string; out AChunks: TKnowledgeChunkRows);
     function UpsertChunk(const AChunk: TKnowledgeChunkRow): string;

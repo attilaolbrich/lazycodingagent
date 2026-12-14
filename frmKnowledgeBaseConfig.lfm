@@ -10,6 +10,8 @@ object KnowledgeBaseConfigForm: TKnowledgeBaseConfigForm
   Font.Name = 'Segoe UI'
   Position = poScreenCenter
   LCLVersion = '4.8.0.0'
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
   OnShow = FormShow
   object lblTitle: TLabel
     Left = 20
@@ -28,6 +30,7 @@ object KnowledgeBaseConfigForm: TKnowledgeBaseConfigForm
     Top = 48
     Width = 120
     Caption = 'COMING SOON'
+    Visible = False
   end
   object lblSubtitle: TLabel
     Left = 20
@@ -51,8 +54,8 @@ object KnowledgeBaseConfigForm: TKnowledgeBaseConfigForm
     Height = 120
     Top = 144
     Width = 360
-    Enabled = False
     ItemHeight = 0
+    OnClick = lstSourcesClick
     TabOrder = 0
   end
   object lblSourceType: TLabel
@@ -68,8 +71,8 @@ object KnowledgeBaseConfigForm: TKnowledgeBaseConfigForm
     Top = 144
     Width = 220
     Anchors = [akTop, akLeft, akRight]
-    Enabled = False
     ItemHeight = 22
+    OnChange = cboSourceTypeChange
     TabOrder = 1
   end
   object pnlActions: TPanel
@@ -90,19 +93,73 @@ object KnowledgeBaseConfigForm: TKnowledgeBaseConfigForm
       Width = 120
       Caption = '+ Add source'
       ButtonRole = tbrPrimary
-      Enabled = False
+      OnClick = btnAddSourceClick
       TabOrder = 0
     end
-    object btnReindex: TLcaPaintButton
+    object btnRemove: TLcaPaintButton
       Cursor = crHandPoint
       Left = 128
       Height = 28
       Top = 4
       Width = 120
-      Caption = 'Reindex all'
+      Caption = 'Remove'
+      ButtonRole = tbrSecondary
       Enabled = False
+      OnClick = btnRemoveClick
       TabOrder = 1
     end
+    object btnReindex: TLcaPaintButton
+      Cursor = crHandPoint
+      Left = 256
+      Height = 28
+      Top = 4
+      Width = 120
+      Caption = 'Reindex'
+      Enabled = False
+      OnClick = btnReindexClick
+      TabOrder = 2
+    end
+    object btnCancel: TLcaPaintButton
+      Cursor = crHandPoint
+      Left = 384
+      Height = 28
+      Top = 4
+      Width = 120
+      Caption = 'Cancel'
+      Enabled = False
+      OnClick = btnCancelClick
+      TabOrder = 3
+    end
+  end
+  object pnlPaste: TPanel
+    Left = 20
+    Height = 120
+    Top = 316
+    Width = 600
+    Anchors = [akTop, akLeft, akRight]
+    BevelOuter = bvNone
+    ClientHeight = 120
+    ClientWidth = 600
+    TabOrder = 3
+    object memPaste: TMemo
+      Left = 0
+      Height = 120
+      Top = 0
+      Width = 600
+      Align = alClient
+      ScrollBars = ssAutoVertical
+      TabOrder = 0
+    end
+  end
+  object lblLastError: TLabel
+    Left = 20
+    Height = 36
+    Top = 444
+    Width = 600
+    Anchors = [akTop, akLeft, akRight]
+    AutoSize = False
+    Caption = ''
+    WordWrap = True
   end
   object memRoadmap: TMemo
     Left = 20
@@ -112,7 +169,8 @@ object KnowledgeBaseConfigForm: TKnowledgeBaseConfigForm
     Anchors = [akTop, akLeft, akRight, akBottom]
     ReadOnly = True
     ScrollBars = ssAutoVertical
-    TabOrder = 3
+    TabOrder = 4
+    Visible = False
   end
   object pnlBottom: TPanel
     Left = 0
@@ -123,7 +181,7 @@ object KnowledgeBaseConfigForm: TKnowledgeBaseConfigForm
     BevelOuter = bvNone
     ClientHeight = 52
     ClientWidth = 640
-    TabOrder = 4
+    TabOrder = 5
     object btnClose: TLcaPaintButton
       Cursor = crHandPoint
       Left = 528

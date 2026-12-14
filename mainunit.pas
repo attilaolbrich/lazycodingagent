@@ -2627,7 +2627,8 @@ end;
 
 procedure TLazyCodingAgentForm.MnuWorkspaceKnowledgeBaseClick(Sender: TObject);
 begin
-  TKnowledgeBaseConfigForm.Execute(Self, FState.Theme, FState.WorkspaceName);
+  TKnowledgeBaseConfigForm.Execute(Self, FState.Theme, FState.ActiveWorkspaceId,
+    FState.WorkspaceName, FState.WorkspaceRoot);
 end;
 
 procedure TLazyCodingAgentForm.MnuWorkspaceTheBrainClick(Sender: TObject);
