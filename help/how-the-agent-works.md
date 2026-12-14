@@ -34,6 +34,8 @@ This pattern is often called **ReAct**: the model reasons in natural language, t
 You → system + history → (optional summarize) → LLM → (optional tools) → LLM → … → final reply
 ```
 
+**The Brain (workspace learning, optional):** Learning is **off** until you enable The Brain for that workspace in **Workspace → The Brain…**. When it is on, after a run finishes the app may store a **candidate** memory only if your message contained an explicit **remember that …** phrase (deterministic extraction, not an extra model call). Secret-like text in that phrase is dropped. You **Approve** or **Reject** candidates in that dialog; a memory counts only after Approve. Approved workspace memories are **not** appended to the system prompt or your turn yet.
+
 Local knowledge search combines a keyword match with a numeric rank and returns a short excerpt plus its origin. Indexed URL pages, PDF text, and Confluence page text are stored as untrusted chunks, the same as files and pasted text. Retrieved notes are wrapped as untrusted excerpts and are not app instructions. The agent can call `search_knowledge`, `get_document`, and `list_knowledge_sources` to read indexed workspace knowledge (read-only). Before a model call, when the workspace has at least one knowledge source and your message is non-empty, a block of at most 1500 characters of excerpt text may be appended to that user turn. That block is not part of the trusted system prompt. A longer block is cut at a chunk boundary and marked `[truncated knowledge]`.
 
 ## What goes into the system prompt

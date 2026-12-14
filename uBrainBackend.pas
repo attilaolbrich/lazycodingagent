@@ -23,6 +23,7 @@ type
       out AError: string): Boolean;
     procedure List(const AWorkspaceId, AScope, AStatus: string; out ARows: TBrainMemories);
     function SetStatus(const AWorkspaceId, AId, AStatus: string; out AError: string): Boolean;
+    function UpdateBody(const AWorkspaceId, AId, ABody: string; out AError: string): Boolean;
     procedure Delete(const AWorkspaceId, AId: string);
   end;
 
@@ -108,6 +109,31 @@ begin
   end;
   if TAppDatabase.GlobalBrain.ContainsId(AId) then begin
     Result := TAppDatabase.GlobalBrain.SetStatus(AId, AStatus, AError);
+    Exit;
+  end;
+  AError := 'memory not found';
+end;
+
+function TLocalBrainBackend.UpdateBody(const AWorkspaceId, AId, ABody: string;
+  out AError: string): Boolean;
+var
+  Repo: IBrainMemoryRepository;
+begin
+  Result := False;
+  AError := '';
+  if Trim(AId) = '' then begin
+    AError := 'missing id';
+    Exit;
+  end;
+  TAppDatabase.OpenWorkspace(AWorkspaceId);
+  TAppDatabase.OpenGlobal;
+  if TAppDatabase.WorkspaceBrain(AWorkspaceId).ContainsId(AId) then begin
+    Repo := TAppDatabase.WorkspaceBrain(AWorkspaceId);
+    Result := Repo.UpdateBody(AId, ABody, AError);
+    Exit;
+  end;
+  if TAppDatabase.GlobalBrain.ContainsId(AId) then begin
+    Result := TAppDatabase.GlobalBrain.UpdateBody(AId, ABody, AError);
     Exit;
   end;
   AError := 'memory not found';

@@ -2634,7 +2634,8 @@ end;
 
 procedure TLazyCodingAgentForm.MnuWorkspaceTheBrainClick(Sender: TObject);
 begin
-  TTheBrainConfigForm.Execute(Self, FState.Theme, FState.WorkspaceName);
+  TTheBrainConfigForm.Execute(Self, FState.Theme, FState.ActiveWorkspaceId,
+    FState.WorkspaceName);
 end;
 
 procedure TLazyCodingAgentForm.MnuHelpUserGuideClick(Sender: TObject);

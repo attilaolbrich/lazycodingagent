@@ -52,6 +52,8 @@ type
     FTraceSessionId: string;
     FTraceId: string;
     FTraceSaveNotified: Boolean;
+    FBrainRunUserPrompt: string;
+    FBrainLastAssistantText: string;
     FTraceRoleId: string;
     FTraceStage: string;
     FTracePlanRevision: Integer;
@@ -210,7 +212,7 @@ implementation
 
 uses
   Forms, uAgentRunThread, uAgentToolBase, uChatImageStore, uLlmMessageRepair,
-  uAgentUiSyncJobs, uKnowledgeBackend, uAppDatabase, uAgentRoles;
+  uAgentUiSyncJobs, uKnowledgeBackend, uAppDatabase, uAgentRoles, uBrainExtract;
 
 function TruncationHintForFinishReason(const AReason: string): string;
 begin
@@ -888,6 +890,9 @@ begin
 end;
 
 procedure TAgentEngine.RunThreadFinished;
+var
+  WsId, UserText, AssistantText, TraceId: string;
+  T: TThread;
 begin
   EnsureToolTurnIntegrity;
   FRunLock.Enter;
@@ -896,6 +901,16 @@ begin
   finally
     FRunLock.Leave;
   end;
+  WsId := Trim(FContext.WorkspaceId);
+  UserText := FBrainRunUserPrompt;
+  AssistantText := FBrainLastAssistantText;
+  TraceId := FTraceId;
+  if WsId = '' then
+    Exit;
+  EnqueueBrainProposeJob(WsId, UserText, AssistantText, TraceId);
+  { do not call this on the UI thread }
+  T := TThread.CreateAnonymousThread(@RunBrainProposeAnonymousWorker);
+  T.Start;
 end;
 
 function TAgentEngine.GetMessageCount: Integer;
@@ -1109,6 +1124,8 @@ begin
   LlmRecoveryStage := 0;
   FTraceId := '';
   FTraceSaveNotified := False;
+  FBrainRunUserPrompt := AUserPrompt;
+  FBrainLastAssistantText := '';
   SetWorkflowTraceContext('', '', 0);
   try
     ApplyClientSnapshot;
@@ -1240,6 +1257,7 @@ begin
             AssistantMsg.Content := AssistantMsg.Content + LineEnding + LineEnding +
               '*(Provider or network issue, or history could not be cleaned further. Try again later, switch models, ' +
               'or start a **New Chat** session.)*';
+          FBrainLastAssistantText := AssistantMsg.Content;
           AppendMessage(AssistantMsg);
           SetState(asError);
           Exit;
@@ -1260,6 +1278,7 @@ begin
         TruncationExhausted);
       AssistantMsg.ToolCalls := Resp.ToolCalls;
       AssistantMsg.TokensUsed := Resp.TotalTokens;
+      FBrainLastAssistantText := AssistantMsg.Content;
       AppendMessage(AssistantMsg);
 
       if Assigned(FExecutionLog) then
@@ -1334,6 +1353,7 @@ begin
         AssistantMsg.Content := Format(
           'Stopped: reached the step limit (%d) before the model finished without tool calls.',
           [FMaxSteps]);
+        FBrainLastAssistantText := AssistantMsg.Content;
         AppendMessage(AssistantMsg);
       end;
       SetState(asFinished);

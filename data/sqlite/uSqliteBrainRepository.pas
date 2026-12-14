@@ -23,6 +23,7 @@ type
     function Add(const AMemory: TBrainMemory; out AError: string): Boolean;
     procedure ListByStatus(const AStatus: string; out ARows: TBrainMemories);
     function SetStatus(const AId, AStatus: string; out AError: string): Boolean;
+    function UpdateBody(const AId, ABody: string; out AError: string): Boolean;
     procedure Delete(const AId: string);
     function ContainsId(const AId: string): Boolean;
   end;
@@ -215,6 +216,47 @@ begin
     SqliteCheck(sqlite3_bind_text(Stmt, 3, PAnsiChar(AnsiString(AId)), -1, SQLITE_TRANSIENT),
       FDb, 'bind id');
     SqliteStepDone(sqlite3_step(Stmt), FDb, 'brain set status');
+    Result := True;
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+end;
+
+function TSqliteBrainRepository.UpdateBody(const AId, ABody: string;
+  out AError: string): Boolean;
+var
+  Stmt: PSqlite3Stmt;
+  Body, Ts: string;
+begin
+  Result := False;
+  AError := '';
+  if Trim(AId) = '' then begin
+    AError := 'missing id';
+    Exit;
+  end;
+  Body := Trim(ABody);
+  if Body = '' then begin
+    AError := 'empty body';
+    Exit;
+  end;
+  if Length(Body) > 500 then
+    SetLength(Body, 500);
+  if not ContainsId(AId) then begin
+    AError := 'memory not found';
+    Exit;
+  end;
+  Ts := IsoTimestampNow;
+  SqliteCheck(sqlite3_prepare_v2(FDb,
+    'UPDATE brain_memories SET body=?1, updated_at=?2 WHERE id=?3',
+    -1, @Stmt, nil), FDb, 'brain update body');
+  try
+    SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(Body)), -1, SQLITE_TRANSIENT),
+      FDb, 'bind body');
+    SqliteCheck(sqlite3_bind_text(Stmt, 2, PAnsiChar(AnsiString(Ts)), -1, SQLITE_TRANSIENT),
+      FDb, 'bind updated');
+    SqliteCheck(sqlite3_bind_text(Stmt, 3, PAnsiChar(AnsiString(AId)), -1, SQLITE_TRANSIENT),
+      FDb, 'bind id');
+    SqliteStepDone(sqlite3_step(Stmt), FDb, 'brain update body');
     Result := True;
   finally
     sqlite3_finalize(Stmt);

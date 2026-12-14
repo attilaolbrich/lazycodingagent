@@ -25,7 +25,7 @@ Design reference (do not execute from these):
 
 ## NEXT
 
-**[026-task-brain-candidates.md](026-task-brain-candidates.md)**
+**[027-task-brain-retrieval.md](027-task-brain-retrieval.md)**
 
 ## Queue
 
@@ -58,7 +58,7 @@ Design reference (do not execute from these):
 | [x] | 023 | [023-task-pdf-text-ingest.md](023-task-pdf-text-ingest.md) | Text-layer PDF ingest, no OCR |
 | [x] | 024 | [024-task-confluence-connector.md](024-task-confluence-connector.md) | Confluence connector behind the ingest interface |
 | [x] | 025 | [025-task-brain-schema.md](025-task-brain-schema.md) | `IBrainBackend` and scoped memory tables |
-| [ ] | 026 | [026-task-brain-candidates.md](026-task-brain-candidates.md) | Optional async candidates; approve, edit, reject |
+| [x] | 026 | [026-task-brain-candidates.md](026-task-brain-candidates.md) | Optional async candidates; approve, edit, reject |
 | [ ] | 027 | [027-task-brain-retrieval.md](027-task-brain-retrieval.md) | Approved memories only, separate from the system prompt |
 | [ ] | 028 | [028-task-remote-knowledge-brain.md](028-task-remote-knowledge-brain.md) | Remote Knowledge and Brain HTTP clients, local fallback |
 

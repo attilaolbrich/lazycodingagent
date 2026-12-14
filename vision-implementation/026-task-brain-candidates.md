@@ -84,11 +84,11 @@ lazbuild lazycodingagent.lpi
 
 ## 11. Done when
 
-- [ ] Setting off means zero writes.
-- [ ] Secret-like "remember that" is dropped.
-- [ ] Approve and reject update status.
-- [ ] Engine hook is not on the UI thread.
-- [ ] Checkbox 026 checked, **NEXT** is task 027.
+- [x] Setting off means zero writes.
+- [x] Secret-like "remember that" is dropped.
+- [x] Approve and reject update status.
+- [x] Engine hook is not on the UI thread.
+- [x] Checkbox 026 checked, **NEXT** is task 027.
 
 ## 12. Stop
 

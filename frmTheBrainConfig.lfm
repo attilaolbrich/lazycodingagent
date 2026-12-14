@@ -1,11 +1,11 @@
 object TheBrainConfigForm: TTheBrainConfigForm
   Left = 460
-  Height = 540
+  Height = 596
   Top = 120
   Width = 620
   BorderStyle = bsDialog
   Caption = 'The Brain'
-  ClientHeight = 540
+  ClientHeight = 596
   ClientWidth = 620
   Font.Name = 'Segoe UI'
   Position = poScreenCenter
@@ -43,16 +43,17 @@ object TheBrainConfigForm: TTheBrainConfigForm
     Left = 20
     Height = 24
     Top = 120
-    Width = 280
+    Width = 360
     Caption = 'Enable The Brain for this workspace'
     Enabled = False
+    OnChange = chkEnableBrainChange
     TabOrder = 0
   end
   object lblMemories: TLabel
     Left = 20
     Height = 20
     Top = 152
-    Width = 120
+    Width = 140
     Caption = 'Candidate memories'
   end
   object lstMemories: TListBox
@@ -63,18 +64,29 @@ object TheBrainConfigForm: TTheBrainConfigForm
     Anchors = [akTop, akLeft, akRight]
     Enabled = False
     ItemHeight = 0
+    OnClick = lstMemoriesClick
     TabOrder = 1
+  end
+  object memCandidateEdit: TMemo
+    Left = 20
+    Height = 56
+    Top = 300
+    Width = 580
+    Anchors = [akTop, akLeft, akRight]
+    Enabled = False
+    ScrollBars = ssAutoVertical
+    TabOrder = 2
   end
   object pnlActions: TPanel
     Left = 20
     Height = 36
-    Top = 304
+    Top = 364
     Width = 580
     Anchors = [akTop, akLeft, akRight]
     BevelOuter = bvNone
     ClientHeight = 36
     ClientWidth = 580
-    TabOrder = 2
+    TabOrder = 3
     object btnReviewMemories: TLcaPaintButton
       Cursor = crHandPoint
       Left = 0
@@ -85,27 +97,49 @@ object TheBrainConfigForm: TTheBrainConfigForm
       Enabled = False
       TabOrder = 0
     end
+    object btnApprove: TLcaPaintButton
+      Cursor = crHandPoint
+      Left = 168
+      Height = 28
+      Top = 4
+      Width = 90
+      Caption = 'Approve'
+      Enabled = False
+      OnClick = btnApproveClick
+      TabOrder = 1
+    end
+    object btnReject: TLcaPaintButton
+      Cursor = crHandPoint
+      Left = 266
+      Height = 28
+      Top = 4
+      Width = 90
+      Caption = 'Reject'
+      Enabled = False
+      OnClick = btnRejectClick
+      TabOrder = 2
+    end
   end
   object memRoadmap: TMemo
     Left = 20
-    Height = 160
-    Top = 348
+    Height = 132
+    Top = 412
     Width = 580
     Anchors = [akTop, akLeft, akRight, akBottom]
     ReadOnly = True
     ScrollBars = ssAutoVertical
-    TabOrder = 3
+    TabOrder = 4
   end
   object pnlBottom: TPanel
     Left = 0
     Height = 52
-    Top = 488
+    Top = 544
     Width = 620
     Align = alBottom
     BevelOuter = bvNone
     ClientHeight = 52
     ClientWidth = 620
-    TabOrder = 4
+    TabOrder = 5
     object btnClose: TLcaPaintButton
       Cursor = crHandPoint
       Left = 508

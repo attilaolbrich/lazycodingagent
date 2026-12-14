@@ -744,6 +744,10 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="uBrainExtract.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="uEmbeddingProvider.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
