@@ -5,7 +5,7 @@ unit uSqliteKnowledgeIndex;
 interface
 
 uses
-  uEmbeddingProvider, uSqlite3Embed;
+  uRepositoryInterfaces, uEmbeddingProvider, uSqlite3Embed;
 
 type
   TSqliteKnowledgeIndex = class(TInterfacedObject, IKnowledgeIndexRepository)
@@ -26,7 +26,7 @@ type
 implementation
 
 uses
-  SysUtils, Classes, uSqliteCheck, uVectorMath, uRepositoryInterfaces;
+  SysUtils, Classes, uSqliteCheck, uVectorMath;
 
 type
   TScoredHit = record

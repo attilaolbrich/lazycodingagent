@@ -115,10 +115,10 @@ lazbuild tests/test_knowledge_backend.lpi && tests/test_knowledge_backend
 
 ## 11. Done when
 
-- [ ] Wrapper test passes with the hostile sentence still inside the wrapper.
-- [ ] Two workspaces do not leak sources.
-- [ ] No SQL in `uKnowledgeBackend.pas`.
-- [ ] Checkbox 015 checked, **NEXT** is task 016.
+- [x] Wrapper test passes with the hostile sentence still inside the wrapper.
+- [x] Two workspaces do not leak sources.
+- [x] No SQL in `uKnowledgeBackend.pas`.
+- [x] Checkbox 015 checked, **NEXT** is task 016.
 
 ## 12. Stop
 

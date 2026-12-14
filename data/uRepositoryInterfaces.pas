@@ -230,6 +230,18 @@ type
   end;
   TKnowledgeChunkRows = array of TKnowledgeChunkRow;
 
+  TKnowledgeHit = record
+    SourceId: string;
+    DocumentId: string;
+    ChunkId: string;
+    Title: string;
+    Loc: string;
+    Excerpt: string;
+    ContentHash: string;
+    Score: Single;
+  end;
+  TKnowledgeHits = array of TKnowledgeHit;
+
   TEmbeddingBlob = array of Byte;
 
   TIngestJobRow = record
@@ -257,6 +269,8 @@ type
     function FindDocumentByLoc(const ASourceId, ALoc: string;
       out ADocumentId, AContentHash: string): Boolean;
     procedure UpsertDocument(const AId, ASourceId, ATitle, ALoc, AContentHash: string);
+    procedure ListSources(AIds, AKinds, AUris: TStringList);
+    function FindDocument(const ADocumentId: string; out ATitle, ALoc: string): Boolean;
     procedure ListChunks(const ADocumentId: string; out AChunks: TKnowledgeChunkRows);
     function UpsertChunk(const AChunk: TKnowledgeChunkRow): string;
     procedure DeleteChunk(const AChunkId: string);
@@ -275,6 +289,23 @@ type
     function Start(const AWorkspaceId: string; const AReq: TIngestRequest): string;
     procedure RequestCancel(const AWorkspaceId, AJobId: string);
     function GetJob(const AWorkspaceId, AJobId: string; out AJob: TIngestJobRow): Boolean;
+  end;
+
+  TKnowledgeExcerpt = record
+    Hit: TKnowledgeHit;
+    Untrusted: Boolean;
+  end;
+  TKnowledgeExcerpts = array of TKnowledgeExcerpt;
+
+  { ListSources: caller creates and frees AIds, AKinds, and AUris.
+    The backend clears them, then appends one row per source. }
+  IKnowledgeBackend = interface
+    ['{D7A012C4-6F38-41BB-E075-91C3D48256A7}']
+    procedure Search(const AWorkspaceId, AQuery: string; ATopK: Integer;
+      out AHits: TKnowledgeExcerpts; out AError: string);
+    function GetDocumentText(const AWorkspaceId, ADocumentId: string;
+      out AText, ATitle, ALoc, AError: string): Boolean;
+    procedure ListSources(const AWorkspaceId: string; out AIds, AKinds, AUris: TStringList);
   end;
 
 implementation

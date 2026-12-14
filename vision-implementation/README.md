@@ -25,7 +25,7 @@ Design reference (do not execute from these):
 
 ## NEXT
 
-**[015-task-knowledge-service.md](015-task-knowledge-service.md)**
+**[016-task-knowledge-tools.md](016-task-knowledge-tools.md)**
 
 ## Queue
 
@@ -47,7 +47,7 @@ Design reference (do not execute from these):
 | [x] | 012 | [012-task-knowledge-local-ingest.md](012-task-knowledge-local-ingest.md) | Ingest local markdown, txt, and pasted text |
 | [x] | 013 | [013-task-embedding-provider.md](013-task-embedding-provider.md) | Embedding interface, test double, blob storage |
 | [x] | 014 | [014-task-hybrid-retrieval.md](014-task-hybrid-retrieval.md) | FTS candidates, in-process cosine, citations |
-| [ ] | 015 | [015-task-knowledge-service.md](015-task-knowledge-service.md) | `IKnowledgeBackend` local service; untrusted excerpts |
+| [x] | 015 | [015-task-knowledge-service.md](015-task-knowledge-service.md) | `IKnowledgeBackend` local service; untrusted excerpts |
 | [ ] | 016 | [016-task-knowledge-tools.md](016-task-knowledge-tools.md) | Knowledge tools and bounded context enrichment |
 | [ ] | 017 | [017-task-knowledge-settings-ui.md](017-task-knowledge-settings-ui.md) | Knowledge Base dialog for local sources |
 | [ ] | 018 | [018-task-agent-role-model.md](018-task-agent-role-model.md) | Roles and tool allow-lists enforced in code |

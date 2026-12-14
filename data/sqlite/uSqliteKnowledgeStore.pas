@@ -5,7 +5,7 @@ unit uSqliteKnowledgeStore;
 interface
 
 uses
-  uRepositoryInterfaces, uSqlite3Embed;
+  Classes, uRepositoryInterfaces, uSqlite3Embed;
 
 type
   TSqliteKnowledgeStore = class(TInterfacedObject, IKnowledgeStore)
@@ -23,6 +23,8 @@ type
     function FindDocumentByLoc(const ASourceId, ALoc: string;
       out ADocumentId, AContentHash: string): Boolean;
     procedure UpsertDocument(const AId, ASourceId, ATitle, ALoc, AContentHash: string);
+    procedure ListSources(AIds, AKinds, AUris: TStringList);
+    function FindDocument(const ADocumentId: string; out ATitle, ALoc: string): Boolean;
     procedure ListChunks(const ADocumentId: string; out AChunks: TKnowledgeChunkRows);
     function UpsertChunk(const AChunk: TKnowledgeChunkRow): string;
     procedure DeleteChunk(const AChunkId: string);
@@ -457,6 +459,53 @@ begin
     SqliteCheck(sqlite3_bind_text(Stmt, 6, PAnsiChar(AnsiString(Ts)), -1,
       SQLITE_TRANSIENT), FDb, 'bind');
     SqliteStepDone(sqlite3_step(Stmt), FDb, 'update job');
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+end;
+
+procedure TSqliteKnowledgeStore.ListSources(AIds, AKinds, AUris: TStringList);
+var
+  Stmt: PSqlite3Stmt;
+begin
+  if (AIds = nil) or (AKinds = nil) or (AUris = nil) then
+    Exit;
+  AIds.Clear;
+  AKinds.Clear;
+  AUris.Clear;
+  SqliteCheck(sqlite3_prepare_v2(FDb,
+    'SELECT id, kind, uri FROM knowledge_sources ORDER BY id',
+    -1, @Stmt, nil), FDb, 'list sources');
+  try
+    while sqlite3_step(Stmt) = SQLITE_ROW do begin
+      AIds.Add(ColumnText(Stmt, 0));
+      AKinds.Add(ColumnText(Stmt, 1));
+      AUris.Add(ColumnText(Stmt, 2));
+    end;
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+end;
+
+function TSqliteKnowledgeStore.FindDocument(const ADocumentId: string;
+  out ATitle, ALoc: string): Boolean;
+var
+  Stmt: PSqlite3Stmt;
+begin
+  Result := False;
+  ATitle := '';
+  ALoc := '';
+  SqliteCheck(sqlite3_prepare_v2(FDb,
+    'SELECT title, loc FROM documents WHERE id=?1',
+    -1, @Stmt, nil), FDb, 'find document');
+  try
+    SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(ADocumentId)), -1,
+      SQLITE_TRANSIENT), FDb, 'bind');
+    if sqlite3_step(Stmt) <> SQLITE_ROW then
+      Exit;
+    ATitle := ColumnText(Stmt, 0);
+    ALoc := ColumnText(Stmt, 1);
+    Result := True;
   finally
     sqlite3_finalize(Stmt);
   end;

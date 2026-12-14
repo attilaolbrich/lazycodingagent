@@ -688,6 +688,10 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="uKnowledgeBackend.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="uEmbeddingProvider.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

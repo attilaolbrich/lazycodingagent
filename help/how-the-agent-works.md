@@ -30,7 +30,7 @@ This pattern is often called **ReAct**: the model reasons in natural language, t
 You → system + history → (optional summarize) → LLM → (optional tools) → LLM → … → final reply
 ```
 
-Local knowledge search, when a later feature uses it, combines a keyword match with a numeric rank and returns a short excerpt plus its origin. The agent does not call that search yet.
+Local knowledge search combines a keyword match with a numeric rank and returns a short excerpt plus its origin. Retrieved notes are wrapped as untrusted excerpts and are not app instructions. The agent does not call that search yet.
 
 ## What goes into the system prompt
 
