@@ -54,6 +54,8 @@ if command -v lazbuild >/dev/null 2>&1; then
   "$ROOT/scripts/install-lazarus-sqlite.sh"
   lazbuild "$ROOT/tests/test_app_database.lpi"
   "$ROOT/tests/test_app_database"
+  lazbuild "$ROOT/tests/test_chat_sessions.lpi"
+  "$ROOT/tests/test_chat_sessions"
 fi
 "$TEST_OUTPUT/test_agent_rules" "$TEST_OUTPUT/rules-fixture"
 "$TEST_OUTPUT/test_web_fetch" "$ROOT/tests/fixtures/web_fetch/sample.html"

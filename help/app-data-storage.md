@@ -22,10 +22,20 @@ In **`global.db`:**
 - Workspace registry (list of workspaces and active workspace id)
 - Panel layout and general application preferences
 
+In **`workspaces/<workspaceId>/workspace.db`** (one database per workspace id):
+
+- Chat sessions, messages, session preferences (including last active session id)
+
 **Still on JSON files (until later storage work):**
 
-- Chat sessions: `…/lazycodingagent/sessions/<workspaceId>.json`
 - Syntax highlighting schemes: `syntax-schemes.json` and related files under `syntax-schemes/`
+
+Older chat data under `…/lazycodingagent/sessions/<workspaceId>.json` is **not** imported automatically. New sessions are stored only in `workspace.db`.
+
+## Backing up chat
+
+1. Quit LazyCodingAgent.
+2. Copy `…/lazycodingagent/workspaces/<workspaceId>/workspace.db` for each workspace whose chat you want to keep.
 
 ## Secrets
 

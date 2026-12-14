@@ -39,7 +39,7 @@
     "id": "app-data-storage",
     "title": "Application data and settings",
     "file": "app-data-storage.md",
-    "keywords": ["sqlite", "global.db", "config", "settings", "migration", "backup", "encrypted", "api key", "legacy", "ini"]
+    "keywords": ["sqlite", "global.db", "workspace.db", "config", "settings", "migration", "backup", "encrypted", "api key", "legacy", "ini"]
   },
   {
     "id": "mcp-plugins",

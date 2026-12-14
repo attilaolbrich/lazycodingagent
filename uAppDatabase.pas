@@ -13,11 +13,13 @@ type
   TAppDatabase = class
   private
     class function LazarusConfigDir: string;
-    class function OpenDatabaseFile(const AFileName: string): Pointer;
+    class function OpenDatabaseFile(const AFileName: string; AScope: TAppDatabaseScope): Pointer;
     class procedure CloseDatabaseHandle(var AHandle: Pointer);
     class procedure ApplyPragmas(ADb: Pointer);
-    class procedure RunMigrations(ADb: Pointer);
+    class procedure RunGlobalMigrations(ADb: Pointer);
+    class procedure RunWorkspaceMigrations(ADb: Pointer);
     class function QuerySchemaVersion(ADb: Pointer): Integer;
+    class function QueryTableExists(ADb: Pointer; const ATable: string): Boolean;
     class function WorkspaceDbPath(const AWsId: string): string;
     class function SanitizeWorkspaceId(const AWsId: string): string;
   public
@@ -30,15 +32,16 @@ type
     class procedure CloseWorkspace(const AWsId: string);
     class procedure CloseAll;
     class function GlobalSettings: IAppSettingsRepository;
-    class function WorkspaceSettings(const AWsId: string): IAppSettingsRepository;
     class function GlobalWorkspaceRegistry: IWorkspaceRegistryRepository;
     class function GlobalLlmSettings: ILlmSettingsRepository;
     class function GlobalPanelLayout: IPanelLayoutRepository;
     class function GlobalWebSearch: IWebSearchRepository;
     class function GlobalMcp: IMcpRepository;
     class function GlobalBrowserRead: IBrowserReadRepository;
+    class function ChatSessions(const AWsId: string): IChatSessionRepository;
     class function IsGlobalOpen: Boolean;
     class function SchemaVersion(AScope: TAppDatabaseScope; const AWsId: string = ''): Integer;
+    class function TableExists(AScope: TAppDatabaseScope; const AWsId, ATable: string): Boolean;
   end;
 
 implementation
@@ -46,7 +49,7 @@ implementation
 uses
   uSqlite3Embed, uSqliteAppSettingsRepository, uSqliteWorkspaceRegistryRepository,
   uSqliteLlmSettingsRepository, uSqlitePanelLayoutRepository, uSqliteWebSearchRepository,
-  uSqliteMcpRepository, uSqliteBrowserReadRepository;
+  uSqliteMcpRepository, uSqliteBrowserReadRepository, uSqliteChatSessionRepository;
 
 const
   ENV_DATA_ROOT = 'LAZYCODINGAGENT_DATA_ROOT';
@@ -148,7 +151,62 @@ begin
   if Err <> nil then sqlite3_free(Err);
 end;
 
-class procedure TAppDatabase.RunMigrations(ADb: Pointer);
+procedure ExecCreateWorkspaceChatTables(ADb: PSqlite3);
+var
+  Err: PAnsiChar;
+begin
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TABLE sessions (' +
+    '  id TEXT PRIMARY KEY,' +
+    '  title TEXT NOT NULL,' +
+    '  created_at TEXT NOT NULL,' +
+    '  modified_at TEXT NOT NULL,' +
+    '  archived INTEGER NOT NULL DEFAULT 0,' +
+    '  archived_at TEXT,' +
+    '  allow_modify_outside INTEGER NOT NULL DEFAULT 0,' +
+    '  allow_browser_localhost INTEGER NOT NULL DEFAULT 0,' +
+    '  allow_browser_interactive INTEGER NOT NULL DEFAULT 0,' +
+    '  allow_browser_sensitive INTEGER NOT NULL DEFAULT 0' +
+    ');', nil, nil, @Err), ADb, 'workspace sessions');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TABLE messages (' +
+    '  session_id TEXT NOT NULL,' +
+    '  seq INTEGER NOT NULL,' +
+    '  role TEXT NOT NULL,' +
+    '  content TEXT NOT NULL,' +
+    '  tool_call_id TEXT NOT NULL DEFAULT '''',' +
+    '  tokens_used INTEGER NOT NULL DEFAULT 0,' +
+    '  visual_summary TEXT NOT NULL DEFAULT '''',' +
+    '  tool_calls_json TEXT NOT NULL DEFAULT ''[]'',' +
+    '  attachments_json TEXT NOT NULL DEFAULT ''[]'',' +
+    '  created_at TEXT NOT NULL,' +
+    '  PRIMARY KEY (session_id, seq),' +
+    '  FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE' +
+    ');', nil, nil, @Err), ADb, 'workspace messages');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TABLE session_prefs (' +
+    '  key TEXT PRIMARY KEY,' +
+    '  value TEXT NOT NULL' +
+    ');', nil, nil, @Err), ADb, 'workspace session_prefs');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE INDEX idx_messages_session ON messages(session_id);', nil, nil, @Err), ADb,
+    'workspace idx_messages_session');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE INDEX idx_sessions_archived ON sessions(archived);', nil, nil, @Err), ADb,
+    'workspace idx_sessions_archived');
+  if Err <> nil then sqlite3_free(Err);
+end;
+
+class procedure TAppDatabase.RunGlobalMigrations(ADb: Pointer);
 var
   Db: PSqlite3;
   Ver: Integer;
@@ -259,6 +317,85 @@ begin
   end;
 end;
 
+class procedure TAppDatabase.RunWorkspaceMigrations(ADb: Pointer);
+var
+  Db: PSqlite3;
+  Ver: Integer;
+  Err: PAnsiChar;
+begin
+  Db := PSqlite3(ADb);
+  Ver := QuerySchemaVersion(ADb);
+  if Ver < 1 then
+  begin
+    Err := nil;
+    SqliteCheck(sqlite3_exec(Db, 'BEGIN IMMEDIATE;', nil, nil, @Err), Db, 'workspace migration begin');
+    if Err <> nil then sqlite3_free(Err);
+    try
+      Err := nil;
+      SqliteCheck(sqlite3_exec(Db,
+        'CREATE TABLE schema_migrations (' +
+        '  version INTEGER PRIMARY KEY,' +
+        '  applied_at TEXT NOT NULL' +
+        ');', nil, nil, @Err), Db, 'workspace migration schema_migrations');
+      if Err <> nil then sqlite3_free(Err);
+      ExecCreateWorkspaceChatTables(Db);
+      RecordMigration(Db, 1);
+      Err := nil;
+      SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db, 'workspace migration commit');
+      if Err <> nil then sqlite3_free(Err);
+    except
+      Err := nil;
+      sqlite3_exec(Db, 'ROLLBACK;', nil, nil, @Err);
+      if Err <> nil then sqlite3_free(Err);
+      raise;
+    end;
+    Exit;
+  end;
+  if (Ver > 0) and (not QueryTableExists(ADb, 'sessions')) then
+  begin
+    Err := nil;
+    SqliteCheck(sqlite3_exec(Db, 'BEGIN IMMEDIATE;', nil, nil, @Err), Db, 'workspace repair begin');
+    if Err <> nil then sqlite3_free(Err);
+    try
+      ExecCreateWorkspaceChatTables(Db);
+      RecordMigration(Db, Ver + 1);
+      Err := nil;
+      SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db, 'workspace repair commit');
+      if Err <> nil then sqlite3_free(Err);
+    except
+      Err := nil;
+      sqlite3_exec(Db, 'ROLLBACK;', nil, nil, @Err);
+      if Err <> nil then sqlite3_free(Err);
+      raise;
+    end;
+  end;
+end;
+
+class function TAppDatabase.QueryTableExists(ADb: Pointer; const ATable: string): Boolean;
+var
+  Db: PSqlite3;
+  Stmt: PSqlite3Stmt;
+  RC: Integer;
+  NameUtf8: UTF8String;
+begin
+  Result := False;
+  if (ADb = nil) or (ATable = '') then
+    Exit;
+  Db := PSqlite3(ADb);
+  RC := sqlite3_prepare_v2(Db,
+    'SELECT 1 FROM sqlite_master WHERE type=''table'' AND name=?1', -1, @Stmt, nil);
+  SqliteCheck(RC, Db, 'prepare table exists');
+  try
+    NameUtf8 := UTF8Encode(ATable);
+    SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(NameUtf8), -1, SQLITE_TRANSIENT), Db,
+      'bind table exists');
+    RC := sqlite3_step(Stmt);
+    Result := RC = SQLITE_ROW;
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+end;
+
 class function TAppDatabase.QuerySchemaVersion(ADb: Pointer): Integer;
 var
   Db: PSqlite3;
@@ -280,7 +417,7 @@ begin
   end;
 end;
 
-class function TAppDatabase.OpenDatabaseFile(const AFileName: string): Pointer;
+class function TAppDatabase.OpenDatabaseFile(const AFileName: string; AScope: TAppDatabaseScope): Pointer;
 var
   Db: PSqlite3;
   Dir: string;
@@ -293,7 +430,10 @@ begin
   SqliteCheck(sqlite3_open_v2(PAnsiChar(Path), @Db, SQLITE_OPEN_READWRITE or SQLITE_OPEN_CREATE, nil), Db, 'sqlite3_open');
   try
     ApplyPragmas(Db);
-    RunMigrations(Db);
+    case AScope of
+      adsGlobal: RunGlobalMigrations(Db);
+      adsWorkspace: RunWorkspaceMigrations(Db);
+    end;
   except
     sqlite3_close(Db);
     raise;
@@ -316,7 +456,7 @@ begin
   if GGlobalDb <> nil then
     Exit;
   Path := ConfigRoot + 'global.db';
-  GGlobalDb := OpenDatabaseFile(Path);
+  GGlobalDb := OpenDatabaseFile(Path, adsGlobal);
   GGlobalSettings := TSqliteAppSettingsRepository.Create(PSqlite3(GGlobalDb));
 end;
 
@@ -344,7 +484,7 @@ begin
   if Idx >= 0 then
     Exit;
   Path := WorkspaceDbPath(Id);
-  Db := OpenDatabaseFile(Path);
+  Db := OpenDatabaseFile(Path, adsWorkspace);
   GWorkspaceDbs.AddObject(Id, TObject(Db));
 end;
 
@@ -435,7 +575,7 @@ begin
   Result := TSqliteBrowserReadRepository.Create(PSqlite3(GGlobalDb));
 end;
 
-class function TAppDatabase.WorkspaceSettings(const AWsId: string): IAppSettingsRepository;
+class function TAppDatabase.ChatSessions(const AWsId: string): IChatSessionRepository;
 var
   Id: string;
   Idx: Integer;
@@ -446,7 +586,7 @@ begin
   Idx := GWorkspaceDbs.IndexOf(Id);
   if Idx < 0 then
     raise Exception.Create('Workspace database is not open: ' + Id);
-  Result := TSqliteAppSettingsRepository.Create(PSqlite3(Pointer(GWorkspaceDbs.Objects[Idx])));
+  Result := TSqliteChatSessionRepository.Create(PSqlite3(Pointer(GWorkspaceDbs.Objects[Idx])));
 end;
 
 class function TAppDatabase.SchemaVersion(AScope: TAppDatabaseScope; const AWsId: string): Integer;
@@ -468,6 +608,30 @@ begin
         if Idx < 0 then
           raise Exception.Create('Workspace database is not open');
         Result := QuerySchemaVersion(Pointer(GWorkspaceDbs.Objects[Idx]));
+      end;
+  end;
+end;
+
+class function TAppDatabase.TableExists(AScope: TAppDatabaseScope; const AWsId, ATable: string): Boolean;
+var
+  Idx: Integer;
+begin
+  Result := False;
+  case AScope of
+    adsGlobal:
+      begin
+        if GGlobalDb = nil then
+          Exit;
+        Result := QueryTableExists(GGlobalDb, ATable);
+      end;
+    adsWorkspace:
+      begin
+        if GWorkspaceDbs = nil then
+          Exit;
+        Idx := GWorkspaceDbs.IndexOf(SanitizeWorkspaceId(AWsId));
+        if Idx < 0 then
+          Exit;
+        Result := QueryTableExists(Pointer(GWorkspaceDbs.Objects[Idx]), ATable);
       end;
   end;
 end;

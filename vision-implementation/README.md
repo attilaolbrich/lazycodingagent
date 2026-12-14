@@ -25,7 +25,7 @@ Design reference (do not execute from these):
 
 ## NEXT
 
-**[001-task-workspace-chat-schema.md](001-task-workspace-chat-schema.md)**
+**[003-task-syntax-scheme-repository.md](003-task-syntax-scheme-repository.md)**
 
 ## Queue
 
@@ -33,8 +33,8 @@ Design reference (do not execute from these):
 | --- | --- | --- | --- |
 | [x] | — | (already shipped) | Static SQLite, `global.db` through schema v3, settings and workspace registry repositories, open `global.db` at startup |
 | [x] | — | (already shipped) | Workspace menu Coming Soon dialogs: Multi-Agent, Execution Plans, Knowledge Base, The Brain |
-| [ ] | 001 | [001-task-workspace-chat-schema.md](001-task-workspace-chat-schema.md) | Split global vs workspace migrations; chat tables on `workspace.db` |
-| [ ] | 002 | [002-task-chat-session-repository.md](002-task-chat-session-repository.md) | `uChatSessionStore` reads and writes SQLite only |
+| [x] | 001 | [001-task-workspace-chat-schema.md](001-task-workspace-chat-schema.md) | Split global vs workspace migrations; chat tables on `workspace.db` |
+| [x] | 002 | [002-task-chat-session-repository.md](002-task-chat-session-repository.md) | `uChatSessionStore` reads and writes SQLite only |
 | [ ] | 003 | [003-task-syntax-scheme-repository.md](003-task-syntax-scheme-repository.md) | Syntax schemes in `global.db` |
 | [ ] | 004 | [004-task-storage-help.md](004-task-storage-help.md) | User Guide and README match the SQLite layout |
 | [ ] | 005 | [005-task-trace-schema.md](005-task-trace-schema.md) | Redacted execution-trace tables and repository |

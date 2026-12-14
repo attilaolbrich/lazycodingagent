@@ -26,6 +26,10 @@ begin
   try
     if TAppDatabase.SchemaVersion(adsGlobal) <> 3 then
       Fail('Expected schema version 3 on global database');
+    if TAppDatabase.TableExists(adsGlobal, '', 'sessions') then
+      Fail('Global database must not have sessions table');
+    if TAppDatabase.TableExists(adsGlobal, '', 'messages') then
+      Fail('Global database must not have messages table');
     TAppDatabase.GlobalSettings.SetString('m0.probe', Probe);
   finally
     TAppDatabase.CloseGlobal;
@@ -46,17 +50,31 @@ begin
   end;
 end;
 
-procedure TestWorkspaceRoundTrip(const Probe: string);
+procedure TestWorkspaceSchema;
+const
+  WsId = 'test-ws-1';
 var
-  ReadBack: string;
-  WsId: string;
   DbPath: string;
 begin
-  WsId := 'test-ws-1';
   TAppDatabase.SetConfigRootOverride(TempDataRoot);
   TAppDatabase.OpenWorkspace(WsId);
   try
-    TAppDatabase.WorkspaceSettings(WsId).SetString('ws.smoke', Probe);
+    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 1 then
+      Fail('Expected schema version 1 on workspace database');
+    if not TAppDatabase.TableExists(adsWorkspace, WsId, 'sessions') then
+      Fail('Workspace missing sessions table');
+    if not TAppDatabase.TableExists(adsWorkspace, WsId, 'messages') then
+      Fail('Workspace missing messages table');
+    if not TAppDatabase.TableExists(adsWorkspace, WsId, 'session_prefs') then
+      Fail('Workspace missing session_prefs table');
+    if TAppDatabase.TableExists(adsWorkspace, WsId, 'workspaces') then
+      Fail('Workspace must not have workspaces table');
+    if TAppDatabase.TableExists(adsWorkspace, WsId, 'llm_providers') then
+      Fail('Workspace must not have llm_providers table');
+    if TAppDatabase.TableExists(adsWorkspace, WsId, 'mcp_connections') then
+      Fail('Workspace must not have mcp_connections table');
+    if TAppDatabase.TableExists(adsWorkspace, WsId, 'saved_models') then
+      Fail('Workspace must not have saved_models table');
   finally
     TAppDatabase.CloseWorkspace(WsId);
   end;
@@ -65,14 +83,31 @@ begin
     Fail('workspace.db was not created at ' + DbPath);
   TAppDatabase.OpenWorkspace(WsId);
   try
-    if not TAppDatabase.WorkspaceSettings(WsId).TryGet('ws.smoke', ReadBack) then
-      Fail('ws.smoke missing after reopen');
-    if ReadBack <> Probe then
-      Fail('ws.smoke value mismatch after reopen');
-    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 3 then
-      Fail('Workspace schema version mismatch');
+    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 1 then
+      Fail('Workspace schema version mismatch after reopen');
   finally
     TAppDatabase.CloseWorkspace(WsId);
+  end;
+end;
+
+procedure TestRejectBadWorkspaceIds;
+begin
+  TAppDatabase.SetConfigRootOverride(TempDataRoot);
+  try
+    TAppDatabase.OpenWorkspace('../evil');
+    Fail('OpenWorkspace(../evil): expected exception');
+  except
+    on E: Exception do
+      if Pos('Invalid workspace id', E.Message) = 0 then
+        Fail('OpenWorkspace(../evil): wrong exception: ' + E.Message);
+  end;
+  try
+    TAppDatabase.OpenWorkspace('');
+    Fail('OpenWorkspace(empty): expected exception');
+  except
+    on E: Exception do
+      if Pos('Workspace id is required', E.Message) = 0 then
+        Fail('OpenWorkspace(empty): wrong exception: ' + E.Message);
   end;
 end;
 
@@ -81,7 +116,8 @@ var
 begin
   Probe := 'probe-' + IntToStr(Random(MaxInt));
   TestGlobalRoundTrip(Probe);
-  TestWorkspaceRoundTrip(Probe + '-ws');
+  TestWorkspaceSchema;
+  TestRejectBadWorkspaceIds;
   TAppDatabase.ClearConfigRootOverride;
   WriteLn('SQLite app database tests passed.');
 end.

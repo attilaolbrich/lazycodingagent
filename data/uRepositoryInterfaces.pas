@@ -5,7 +5,7 @@ unit uRepositoryInterfaces;
 interface
 
 uses
-  SysUtils;
+  SysUtils, uAgentTypes;
 
 type
   IAppSettingsRepository = interface
@@ -121,6 +121,33 @@ type
     ['{A1B2C3D4-E5F6-4012-A1B2-C3D4E5F60718}']
     procedure LoadConnections(out ARows: TMcpConnectionRows);
     procedure SaveConnections(const ARows: TMcpConnectionRows);
+  end;
+
+  TChatSessionRow = record
+    Id: string;
+    Title: string;
+    CreatedAt: string;
+    ModifiedAt: string;
+    ArchivedAt: string;
+    Archived: Boolean;
+    AllowModifyOutside: Boolean;
+    AllowBrowserLocalhost: Boolean;
+    AllowBrowserInteractive: Boolean;
+    AllowBrowserSensitive: Boolean;
+  end;
+  TChatSessionRows = array of TChatSessionRow;
+
+  IChatSessionRepository = interface
+    ['{B7E1A9C4-2D55-4F0A-9C31-6E8A0B4D17F2}']
+    procedure ListSessions(out ARows: TChatSessionRows);
+    function FindSession(const ASessionId: string; out ARow: TChatSessionRow): Boolean;
+    procedure UpsertSession(const ARow: TChatSessionRow);
+    procedure DeleteSession(const ASessionId: string);
+    procedure DeleteAllSessions;
+    procedure LoadMessages(const ASessionId: string; out AMessages: TChatMessageArray);
+    procedure ReplaceMessages(const ASessionId: string; const AMessages: TChatMessageArray);
+    function GetPref(const AKey: string): string;
+    procedure SetPref(const AKey, AValue: string);
   end;
 
 implementation

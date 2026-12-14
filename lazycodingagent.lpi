@@ -656,6 +656,14 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="data\sqlite\uSqliteChatSessionRepository.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="uChatMessageJson.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="data\sqlite\uSqliteBrowserReadRepository.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

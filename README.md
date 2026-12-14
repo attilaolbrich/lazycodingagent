@@ -117,7 +117,7 @@ The **interaction model** is a native Lazarus/LCL desktop app (menu bar, docked 
 - [Lazarus IDE](https://www.lazarus-ide.org/)
 - Lazarus Component Library (LCL)
 - Chat history, Markdown file preview, and Help topics use **`TLcaMarkdownView`** — a canvas-painted Markdown subset (no HTML engine).
-- **Embedded SQLite:** vendored amalgamation in [`third_party/sqlite/`](third_party/sqlite/), static link via [`LazySqliteStatic`](packages/LazySqliteStatic/) — no system `libsqlite3` at runtime. App settings and workspace registry use `global.db`; chat and syntax schemes still use JSON until later M1 work. See [`future-plan/Lazarus_Embedded_Storage_and_Vector_Plan.md`](future-plan/Lazarus_Embedded_Storage_and_Vector_Plan.md) and [`future-plan/sqlite/README.md`](future-plan/sqlite/README.md).
+- **Embedded SQLite:** vendored amalgamation in [`third_party/sqlite/`](third_party/sqlite/), static link via [`LazySqliteStatic`](packages/LazySqliteStatic/) — no system `libsqlite3` at runtime. App settings and workspace registry use `global.db`; chat sessions and messages use per-workspace `workspaces/<wsId>/workspace.db` (legacy `sessions/*.json` files are not imported). Syntax schemes still use JSON until a later M1 task. See [`future-plan/Lazarus_Embedded_Storage_and_Vector_Plan.md`](future-plan/Lazarus_Embedded_Storage_and_Vector_Plan.md) and [`future-plan/sqlite/README.md`](future-plan/sqlite/README.md).
 
 ---
 
@@ -362,7 +362,7 @@ If Fetch Models or chat fails with an OpenSSL error on Linux, install the runtim
 - `packages/LcaDesignSystem/src/LcaMarkdownView.pas` — Canvas Markdown preview for chat, center preview, and Help
 - `uPanelDetach.pas` — Detach navigation, chat, guidelines, utility, and terminal panels to floating windows
 - `uThemeHooks.pas` — App hooks (SynEdit gutter); registers [`LcaThemeHooks`](packages/LcaDesignSystem/src/LcaThemeHooks.pas) for LCA components and terminal view
-- `uChatSessionStore.pas` — Per-workspace JSON persistence for chat sessions (messages, archive flag)
+- `uChatSessionStore.pas` — Per-workspace chat sessions in SQLite `workspace.db` (messages, archive flag, permission toggles)
 - `uChatSessionHub.pas` — Per-workspace session hub: one `TAgentEngine` per session, parallel runs, save/shutdown
 - `uWorkspaceState.pas` — State management; bounds, docking, modes, themes, and LLM settings in `global.db`
 - `packages/LcaDesignSystem/src/LcaTheme.pas` — Dark/light design tokens, platform chrome (`ApplyPlatformChrome`), ComboBox/list owner-draw; on Windows, `LcaThemeWin32Buttons.pas` custom-paints primary/cancel/destructive buttons
