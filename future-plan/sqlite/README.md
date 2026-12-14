@@ -8,7 +8,7 @@ Coding rules: [`.cursor/rules/persistence-and-data-access.mdc`](../../.cursor/ru
 
 ## Rule
 
-The active rule is in [vision-implementation/README.md](../../vision-implementation/README.md): one **NEXT** item, then stop. Do not use the table below as a second queue. Leave these checkboxes as historical design status.
+The active rule is in [vision-implementation/README.md](../../vision-implementation/README.md): one **NEXT** item, then stop. Do not use the table below as a second queue. The checkboxes only record whether that design note has shipped.
 
 ---
 
@@ -17,12 +17,12 @@ The active rule is in [vision-implementation/README.md](../../vision-implementat
 | Done | ID | Document | Summary |
 | --- | --- | --- | --- |
 | [x] | m0 | [m0-foundation.md](m0-foundation.md) | Static SQLite M0 (shipped) |
-| [x] | m1a | [m1-global-schema-v2.md](m1-global-schema-v2.md) | Global DB migration v2 tables (gap: `syntax_schemes`, FK on `saved_models`) |
-| [ ] | m1b | [m1-workspace-schema-v2.md](m1-workspace-schema-v2.md) | Workspace DB chat schema + split migrations (see vision queue 001) |
+| [x] | m1a | [m1-global-schema-v2.md](m1-global-schema-v2.md) | Global DB migration v2 tables (`syntax_schemes` shipped later as global v4) |
+| [x] | m1b | [m1-workspace-schema-v2.md](m1-workspace-schema-v2.md) | Workspace DB chat schema + split migrations (vision 001; fresh workspace version is 1) |
 | [x] | m1c | [m1-read-through-workspace-state.md](m1-read-through-workspace-state.md) | `uWorkspaceState` → SQLite repos |
 | [x] | m1d | [m1-read-through-workspace-registry.md](m1-read-through-workspace-registry.md) | `uWorkspaceRegistry` → SQLite |
-| [ ] | m1e | [m1-read-through-chat-sessions.md](m1-read-through-chat-sessions.md) | `uChatSessionStore` → SQLite |
-| [ ] | m1f | [m1-read-through-syntax-schemes.md](m1-read-through-syntax-schemes.md) | `uSyntaxSchemeRegistry` → SQLite |
+| [x] | m1e | [m1-read-through-chat-sessions.md](m1-read-through-chat-sessions.md) | `uChatSessionStore` → SQLite (vision 002) |
+| [x] | m1f | [m1-read-through-syntax-schemes.md](m1-read-through-syntax-schemes.md) | `uSyntaxSchemeRegistry` → SQLite (vision 003) |
 | [x] | m1g | [m1-startup-open-global-db.md](m1-startup-open-global-db.md) | Open `global.db` at app startup |
 | [ ] | m5 | [m5-user-help-storage.md](m5-user-help-storage.md) | In-app User Guide (storage topics) |
 | [ ] | m6a | [m6-rag-schema-migration.md](m6-rag-schema-migration.md) | RAG tables + FTS5 (future) |
@@ -32,7 +32,7 @@ The active rule is in [vision-implementation/README.md](../../vision-implementat
 
 ### Cancelled — no legacy import
 
-One-shot INI/JSON importers, startup orchestrator, `.bak` rename, and `LAZYCODINGAGENT_LEGACY_STORAGE` are **not** planned. Supported recovery: backup/restore `global.db` (and workspace DBs when chat migration ships). See [help/app-data-storage.md](../../help/app-data-storage.md) and parent plan §6.
+One-shot INI/JSON importers, startup orchestrator, `.bak` rename, and `LAZYCODINGAGENT_LEGACY_STORAGE` are **not** planned. Supported recovery: backup/restore `global.db` and `workspaces/<wsId>/workspace.db`. See [help/app-data-storage.md](../../help/app-data-storage.md) and parent plan §6.
 
 | ID | Document |
 | --- | --- |
@@ -47,8 +47,8 @@ One-shot INI/JSON importers, startup orchestrator, `.bak` rename, and `LAZYCODIN
 | Band | Theme |
 | --- | --- |
 | M0 | Static engine, migration v1, first repository, tests (done) |
-| M1 | Finish schema (workspace chat, `syntax_schemes`), wire chat/syntax stores — SQLite-only, no read-through |
-| M5 | User-facing help for storage layout and backup |
+| M1 | Workspace chat schema, chat store, and syntax schemes in SQLite (done). No JSON import |
+| M5 | User-facing help for storage layout and backup (vision 004; not done) |
 | M6+ | Knowledge base / RAG (after M5) |
 
 Recovery for app settings: quit the app, restore or replace `global.db` from backup ([help/app-data-storage.md](../../help/app-data-storage.md)).
