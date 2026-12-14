@@ -12,6 +12,7 @@ type
     ['{A4B8C2E1-7F3D-4A91-9E2B-1C0D5E6F7081}']
     function TryGet(const AKey: string; out AValue: string): Boolean;
     procedure SetString(const AKey, AValue: string);
+    procedure DeleteKey(const AKey: string);
   end;
 
   TRegistryWorkspaceRow = record
@@ -264,6 +265,9 @@ type
     Text: string;
     Title: string;
     Depth: Integer;
+    BaseUrl: string;
+    Email: string;
+    Token: string;
   end;
 
   IKnowledgeStore = interface
@@ -277,6 +281,8 @@ type
     procedure UpsertDocument(const AId, ASourceId, ATitle, ALoc, AContentHash: string);
     procedure ListSources(AIds, AKinds, AUris: TStringList);
     procedure DeleteSource(const ASourceId: string);
+    procedure HideSource(const ASourceId: string);
+    function GetSourceConfig(const ASourceId: string; out AConfigJson: string): Boolean;
     procedure ListDocuments(const ASourceId: string; AIds, ATitles, ALocs: TStringList);
     function FindDocument(const ADocumentId: string; out ATitle, ALoc: string): Boolean;
     procedure ListChunks(const ADocumentId: string; out AChunks: TKnowledgeChunkRows);

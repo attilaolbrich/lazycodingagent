@@ -5,17 +5,20 @@ unit uKnowledgeIngest;
 interface
 
 uses
-  SysUtils, uRepositoryInterfaces, uKnowledgeUrlIngest, uUrlSafety;
+  SysUtils, uRepositoryInterfaces, uKnowledgeUrlIngest, uUrlSafety, uConfluenceIngest;
 
 function CreateLocalKnowledgeIngest: IKnowledgeIngest;
 function CreateLocalKnowledgeIngestWithStore(AStore: IKnowledgeStore): IKnowledgeIngest;
 function CreateLocalKnowledgeIngestWithFetcher(AHttp: IHttpGet; AResolve: TResolveProc): IKnowledgeIngest;
+function CreateLocalKnowledgeIngestWithConfluence(AApi: IConfluenceApi): IKnowledgeIngest; overload;
+function CreateLocalKnowledgeIngestWithConfluence(AApi: IConfluenceApi;
+  AResolve: TResolveProc): IKnowledgeIngest; overload;
 function CreateKnowledgeIngest: IKnowledgeIngest;
 
 implementation
 
 uses
-  Classes, sha1, uAppDatabase, uPdfText;
+  Classes, sha1, uAppDatabase, uPdfText, uSecurityManager;
 
 {$IFDEF UNIX}
 const
@@ -52,6 +55,7 @@ type
     FInjected: Boolean;
     FHttp: IHttpGet;
     FResolve: TResolveProc;
+    FConfluence: IConfluenceApi;
     function GetStore(const AWorkspaceId: string): IKnowledgeStore;
     procedure SetJob(const AStore: IKnowledgeStore; const AJobId, AStatus, AError,
       ASourceId: string; ACancelled: Boolean);
@@ -84,6 +88,7 @@ type
     constructor CreateWithFetcher(AHttp: IHttpGet; AResolve: TResolveProc);
     constructor CreateWithStoreAndFetcher(AStore: IKnowledgeStore; AHttp: IHttpGet;
       AResolve: TResolveProc);
+    constructor CreateWithConfluence(AApi: IConfluenceApi; AResolve: TResolveProc);
     function Start(const AWorkspaceId: string; const AReq: TIngestRequest): string;
     procedure RequestCancel(const AWorkspaceId, AJobId: string);
     function GetJob(const AWorkspaceId, AJobId: string; out AJob: TIngestJobRow): Boolean;
@@ -104,6 +109,17 @@ begin
   Result := TLocalKnowledgeIngest.CreateWithFetcher(AHttp, AResolve);
 end;
 
+function CreateLocalKnowledgeIngestWithConfluence(AApi: IConfluenceApi): IKnowledgeIngest;
+begin
+  Result := TLocalKnowledgeIngest.CreateWithConfluence(AApi, DefaultProductionResolve);
+end;
+
+function CreateLocalKnowledgeIngestWithConfluence(AApi: IConfluenceApi;
+  AResolve: TResolveProc): IKnowledgeIngest;
+begin
+  Result := TLocalKnowledgeIngest.CreateWithConfluence(AApi, AResolve);
+end;
+
 function CreateKnowledgeIngest: IKnowledgeIngest;
 begin
   Result := CreateLocalKnowledgeIngest;
@@ -116,6 +132,7 @@ begin
   FStore := nil;
   FHttp := CreateSafeHttpGet(nil);
   FResolve := DefaultProductionResolve;
+  FConfluence := nil;
 end;
 
 constructor TLocalKnowledgeIngest.CreateWithStore(AStore: IKnowledgeStore);
@@ -125,6 +142,7 @@ begin
   FStore := AStore;
   FHttp := CreateSafeHttpGet(nil);
   FResolve := DefaultProductionResolve;
+  FConfluence := nil;
 end;
 
 constructor TLocalKnowledgeIngest.CreateWithFetcher(AHttp: IHttpGet; AResolve: TResolveProc);
@@ -134,6 +152,7 @@ begin
   FStore := nil;
   FHttp := AHttp;
   FResolve := AResolve;
+  FConfluence := nil;
 end;
 
 constructor TLocalKnowledgeIngest.CreateWithStoreAndFetcher(AStore: IKnowledgeStore;
@@ -144,6 +163,38 @@ begin
   FStore := AStore;
   FHttp := AHttp;
   FResolve := AResolve;
+  FConfluence := nil;
+end;
+
+constructor TLocalKnowledgeIngest.CreateWithConfluence(AApi: IConfluenceApi;
+  AResolve: TResolveProc);
+begin
+  inherited Create;
+  FInjected := False;
+  FStore := nil;
+  FHttp := CreateSafeHttpGet(nil);
+  if Assigned(AResolve) then
+    FResolve := AResolve
+  else
+    FResolve := DefaultProductionResolve;
+  FConfluence := AApi;
+end;
+
+function JsonEscapeForConfig(const S: string): string;
+var
+  I: Integer;
+  C: Char;
+begin
+  Result := '';
+  for I := 1 to Length(S) do begin
+    C := S[I];
+    case C of
+      '\': Result := Result + '\\';
+      '"': Result := Result + '\"';
+    else
+      Result := Result + C;
+    end;
+  end;
 end;
 
 function TLocalKnowledgeIngest.GetStore(const AWorkspaceId: string): IKnowledgeStore;
@@ -515,8 +566,11 @@ var
   Job: TIngestJobRow;
   JobId, SourceId, DocId, Loc, Title, Body, ErrMsg: string;
   Pages: TUrlPageArray;
+  ConfPages: TConfluencePageArray;
   Depth, I: Integer;
-  StartUrl, ConfigJson: string;
+  StartUrl, ConfigJson, Base, PageId, Reason: string;
+  Api: IConfluenceApi;
+  TokenKey: string;
 begin
   Store := GetStore(AWorkspaceId);
   JobId := NewJobId;
@@ -609,6 +663,68 @@ begin
           end;
         end;
         Store.CommitWrite;
+        SetJob(Store, JobId, 'done', '', SourceId, False);
+      except
+        on E: Exception do begin
+          Store.RollbackWrite;
+          SetJob(Store, JobId, 'error', E.Message, '', False);
+        end;
+      end;
+    except
+      on E: Exception do
+        SetJob(Store, JobId, 'error', E.Message, '', False);
+    end;
+    Exit(JobId);
+  end else if AReq.Kind = 'confluence' then begin
+    Base := Trim(AReq.BaseUrl);
+    PageId := Trim(AReq.Locator);
+    if (Base = '') or (PageId = '') then begin
+      SetJob(Store, JobId, 'error', 'Invalid Confluence source', '', False);
+      Exit(JobId);
+    end;
+    if not UrlIsSafe(Base, FResolve, Reason) then begin
+      SetJob(Store, JobId, 'error', 'blocked address', '', False);
+      Exit(JobId);
+    end;
+    if FConfluence <> nil then
+      Api := FConfluence
+    else
+      Api := CreateConfluenceHttpApi(Base, AReq.Token);
+    if not FetchConfluencePages(Api, PageId, ConfPages, ErrMsg) then begin
+      SetJob(Store, JobId, 'error', ErrMsg, '', False);
+      Exit(JobId);
+    end;
+    SourceId := 'conf_' + LowerCase(Copy(ContentHash(Base + #1 + PageId), 6, MaxInt));
+    ConfigJson := Format('{"baseUrl":"%s","email":"%s"}',
+      [JsonEscapeForConfig(Base), JsonEscapeForConfig(Trim(AReq.Email))]);
+  try
+      Store.BeginWrite;
+      try
+        Store.UpsertSource(SourceId, 'confluence', PageId, ConfigJson);
+        for I := 0 to High(ConfPages) do begin
+          if JobCancelled(Store, JobId) then begin
+            Store.RollbackWrite;
+            SetJob(Store, JobId, 'cancelled', '', SourceId, True);
+            Exit(JobId);
+          end;
+          Loc := 'confluence:' + ConfPages[I].Id;
+          DocId := 'doc_' + LowerCase(Copy(ContentHash(Loc), 6, MaxInt));
+          Title := ConfPages[I].Title;
+          Body := ConfPages[I].Body;
+          if not PersistDocument(Store, JobId, SourceId, DocId, Loc, Title, Body, ErrMsg) then begin
+            if SameText(ErrMsg, 'cancelled') then begin
+              Store.RollbackWrite;
+              SetJob(Store, JobId, 'cancelled', '', SourceId, True);
+              Exit(JobId);
+            end;
+            raise Exception.Create(ErrMsg);
+          end;
+        end;
+        Store.CommitWrite;
+        if Trim(AReq.Token) <> '' then begin
+          TokenKey := 'confluence.token.' + SourceId;
+          TAppDatabase.GlobalSettings.SetString(TokenKey, EncryptSecret(AReq.Token));
+        end;
         SetJob(Store, JobId, 'done', '', SourceId, False);
       except
         on E: Exception do begin

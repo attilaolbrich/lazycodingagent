@@ -15,6 +15,7 @@ type
     constructor Create(ADb: PSqlite3);
     function TryGet(const AKey: string; out AValue: string): Boolean;
     procedure SetString(const AKey, AValue: string);
+    procedure DeleteKey(const AKey: string);
   end;
 
 implementation
@@ -71,6 +72,26 @@ begin
     RC := sqlite3_step(Stmt);
     if RC <> SQLITE_DONE then
       SqliteCheck(RC, FDb, 'step app_settings set');
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+end;
+
+procedure TSqliteAppSettingsRepository.DeleteKey(const AKey: string);
+var
+  Stmt: PSqlite3Stmt;
+  RC: Integer;
+begin
+  if Trim(AKey) = '' then
+    Exit;
+  SqliteCheck(sqlite3_prepare_v2(FDb, 'DELETE FROM app_settings WHERE key = ?1', -1, @Stmt, nil),
+    FDb, 'prepare app_settings delete');
+  try
+    SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(AKey)), -1, SQLITE_TRANSIENT),
+      FDb, 'bind key');
+    RC := sqlite3_step(Stmt);
+    if (RC <> SQLITE_DONE) and (RC <> SQLITE_ROW) then
+      SqliteCheck(RC, FDb, 'step app_settings delete');
   finally
     sqlite3_finalize(Stmt);
   end;

@@ -8,7 +8,7 @@ uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, Spin,
   LcaPaintButton, LcaPaintComboBox, uAppTypes, LcaTheme, uFutureFeatureFormCommon,
   uRepositoryInterfaces, uAppDatabase, uKnowledgeBackend, uKnowledgeIngest,
-  uEmbeddingProvider, uSecurityManager, LcaThemedMessageBox;
+  uEmbeddingProvider, uSecurityManager, LcaThemedMessageBox, fpjson, jsonparser;
 
 type
   { TKnowledgeBaseConfigForm }
@@ -24,11 +24,16 @@ type
     btnAddSource: TLcaPaintButton;
     btnRemove: TLcaPaintButton;
     btnReindex: TLcaPaintButton;
+    btnDisable: TLcaPaintButton;
     btnCancel: TLcaPaintButton;
     pnlPaste: TPanel;
     pnlUrlBar: TPanel;
     edtUrl: TEdit;
     seDepth: TSpinEdit;
+    pnlConfluence: TPanel;
+    edtConfBase: TEdit;
+    edtConfPage: TEdit;
+    edtConfToken: TEdit;
     memPaste: TMemo;
     lblLastError: TLabel;
     memRoadmap: TMemo;
@@ -41,6 +46,7 @@ type
     procedure btnAddSourceClick(Sender: TObject);
     procedure btnRemoveClick(Sender: TObject);
     procedure btnReindexClick(Sender: TObject);
+    procedure btnDisableClick(Sender: TObject);
     procedure btnCancelClick(Sender: TObject);
     procedure cboSourceTypeChange(Sender: TObject);
     procedure lstSourcesClick(Sender: TObject);
@@ -62,6 +68,8 @@ type
     function SelectedSourceIndex: Integer;
     procedure RefreshSources;
     procedure UpdateActionButtons;
+    procedure ApplyConfluenceTokenHint(const ASourceId: string);
+    procedure LoadSelectedConfluenceSource;
     procedure SetNoWorkspaceState;
     procedure StopWorkerAndWait;
     procedure StartIndexWorker(AEmbedOnly: Boolean; const AReq: TIngestRequest;
@@ -386,6 +394,7 @@ begin
   btnAddSource.Enabled := False;
   btnRemove.Enabled := False;
   btnReindex.Enabled := False;
+  btnDisable.Enabled := False;
   btnCancel.Enabled := False;
   cboSourceType.Enabled := False;
   memPaste.Enabled := False;
@@ -440,9 +449,11 @@ begin
     btnAddSource.Enabled := False;
     btnRemove.Enabled := False;
     btnReindex.Enabled := False;
+    btnDisable.Enabled := False;
     cboSourceType.Enabled := False;
     memPaste.Enabled := False;
     pnlUrlBar.Visible := False;
+    pnlConfluence.Visible := False;
     edtUrl.Enabled := False;
     lstSources.Enabled := False;
     Exit;
@@ -452,21 +463,68 @@ begin
   pnlUrlBar.Visible := (TypeIdx = 2);
   edtUrl.Enabled := (TypeIdx = 2);
   seDepth.Enabled := (TypeIdx = 2);
+  pnlConfluence.Visible := (TypeIdx = 4);
+  memPaste.Visible := not pnlConfluence.Visible;
   if (TypeIdx = 0) or (TypeIdx = 1) or (TypeIdx = 3) then
     btnAddSource.Enabled := True
   else if TypeIdx = 2 then
     btnAddSource.Enabled := Trim(edtUrl.Text) <> ''
+  else if TypeIdx = 4 then
+    btnAddSource.Enabled := (Trim(edtConfBase.Text) <> '') and (Trim(edtConfPage.Text) <> '')
   else
     btnAddSource.Enabled := False;
   memPaste.Enabled := (TypeIdx = 1);
   Idx := SelectedSourceIndex;
   btnRemove.Enabled := Idx >= 0;
+  btnDisable.Enabled := Idx >= 0;
   if Idx >= 0 then
     btnReindex.Enabled := SameText(FSourceKinds[Idx], 'file') or
       SameText(FSourceKinds[Idx], 'text') or SameText(FSourceKinds[Idx], 'url') or
-      SameText(FSourceKinds[Idx], 'pdf')
+      SameText(FSourceKinds[Idx], 'pdf') or SameText(FSourceKinds[Idx], 'confluence')
   else
     btnReindex.Enabled := False;
+end;
+
+procedure TKnowledgeBaseConfigForm.ApplyConfluenceTokenHint(const ASourceId: string);
+var
+  Stored: string;
+begin
+  edtConfToken.Text := '';
+  if TAppDatabase.GlobalSettings.TryGet('confluence.token.' + ASourceId, Stored) and
+     IsEncryptedSecretBlob(Stored) then
+    edtConfToken.TextHint := 'saved'
+  else
+    edtConfToken.TextHint := 'Bearer API token';
+end;
+
+procedure TKnowledgeBaseConfigForm.LoadSelectedConfluenceSource;
+var
+  Idx: Integer;
+  ConfigJson, BaseUrl: string;
+  J: TJSONData;
+  O: TJSONObject;
+  Parser: TJSONParser;
+begin
+  Idx := SelectedSourceIndex;
+  if (Idx < 0) or not SameText(FSourceKinds[Idx], 'confluence') then
+    Exit;
+  edtConfPage.Text := FSourceUris[Idx];
+  edtConfBase.Text := '';
+  if TAppDatabase.KnowledgeStore(FWorkspaceId).GetSourceConfig(FSourceIds[Idx], ConfigJson) then begin
+    Parser := TJSONParser.Create(ConfigJson);
+    try
+      J := Parser.Parse;
+      if J is TJSONObject then begin
+        O := TJSONObject(J);
+        BaseUrl := O.Get('baseUrl', '');
+        edtConfBase.Text := BaseUrl;
+      end;
+      J.Free;
+    finally
+      Parser.Free;
+    end;
+  end;
+  ApplyConfluenceTokenHint(FSourceIds[Idx]);
 end;
 
 procedure TKnowledgeBaseConfigForm.FormShow(Sender: TObject);
@@ -477,7 +535,7 @@ begin
   cboSourceType.Items.Add('Pasted text');
   cboSourceType.Items.Add('Website URL');
   cboSourceType.Items.Add('PDF document');
-  cboSourceType.Items.Add('Confluence space (later)');
+  cboSourceType.Items.Add('Confluence page');
   cboSourceType.ItemIndex := 0;
   if HasWorkspace then begin
     lblSubtitle.Caption := 'Workspace: ' + FWorkspaceName;
@@ -492,13 +550,12 @@ end;
 
 procedure TKnowledgeBaseConfigForm.cboSourceTypeChange(Sender: TObject);
 begin
-  if cboSourceType.ItemIndex = 4 then
-    lblLastError.Caption := 'Confluence ingest is not available yet.';
   UpdateActionButtons;
 end;
 
 procedure TKnowledgeBaseConfigForm.lstSourcesClick(Sender: TObject);
 begin
+  LoadSelectedConfluenceSource;
   UpdateActionButtons;
 end;
 
@@ -563,6 +620,13 @@ begin
     finally
       Dlg.Free;
     end;
+  end else if cboSourceType.ItemIndex = 4 then begin
+    Req.Kind := 'confluence';
+    Req.Locator := Trim(edtConfPage.Text);
+    Req.BaseUrl := Trim(edtConfBase.Text);
+    Req.Email := '';
+    Req.Token := edtConfToken.Text;
+    Req.Text := '';
   end else
     Exit;
   StartIndexWorker(False, Req, nil);
@@ -572,6 +636,7 @@ procedure TKnowledgeBaseConfigForm.btnRemoveClick(Sender: TObject);
 var
   Idx: Integer;
   Store: IKnowledgeStore;
+  Kind, SourceId: string;
 begin
   Idx := SelectedSourceIndex;
   if (Idx < 0) or FRunning then
@@ -580,8 +645,32 @@ begin
     mtConfirmation, [mbYes, mbNo], FTheme) <> mrYes then
     Exit;
   try
+    Kind := FSourceKinds[Idx];
+    SourceId := FSourceIds[Idx];
     Store := TAppDatabase.KnowledgeStore(FWorkspaceId);
-    Store.DeleteSource(FSourceIds[Idx]);
+    Store.DeleteSource(SourceId);
+    if SameText(Kind, 'confluence') then
+      TAppDatabase.GlobalSettings.DeleteKey('confluence.token.' + SourceId);
+    lblLastError.Caption := '';
+    RefreshSources;
+    UpdateActionButtons;
+  except
+    on E: Exception do
+      lblLastError.Caption := E.Message;
+  end;
+end;
+
+procedure TKnowledgeBaseConfigForm.btnDisableClick(Sender: TObject);
+var
+  Idx: Integer;
+  Store: IKnowledgeStore;
+begin
+  Idx := SelectedSourceIndex;
+  if (Idx < 0) or FRunning then
+    Exit;
+  try
+    Store := TAppDatabase.KnowledgeStore(FWorkspaceId);
+    Store.HideSource(FSourceIds[Idx]);
     lblLastError.Caption := '';
     RefreshSources;
     UpdateActionButtons;
@@ -597,6 +686,10 @@ var
   Kind, Uri, SourceId: string;
   Req: TIngestRequest;
   DocIds, Titles, Locs: TStringList;
+  ConfigJson, StoredKey, Token: string;
+  J: TJSONData;
+  O: TJSONObject;
+  Parser: TJSONParser;
 begin
   Idx := SelectedSourceIndex;
   if (Idx < 0) or FRunning then
@@ -641,8 +734,37 @@ begin
     Req.Kind := 'pdf';
     Req.Locator := Uri;
     StartIndexWorker(False, Req, nil);
-  end else
-    lblLastError.Caption := 'Confluence ingest is not available yet.';
+  end else if SameText(Kind, 'confluence') then begin
+    if not TAppDatabase.KnowledgeStore(FWorkspaceId).GetSourceConfig(SourceId, ConfigJson) then begin
+      lblLastError.Caption := 'Confluence source config is missing.';
+      Exit;
+    end;
+    Parser := TJSONParser.Create(ConfigJson);
+    try
+      J := Parser.Parse;
+      if not (J is TJSONObject) then begin
+        lblLastError.Caption := 'Confluence source config is invalid.';
+        Exit;
+      end;
+      O := TJSONObject(J);
+      FillChar(Req, SizeOf(Req), 0);
+      Req.WorkspaceRoot := FWorkspaceRoot;
+      Req.Kind := 'confluence';
+      Req.BaseUrl := O.Get('baseUrl', '');
+      Req.Email := O.Get('email', '');
+      Req.Locator := Uri;
+      J.Free;
+    finally
+      Parser.Free;
+    end;
+  if not TAppDatabase.GlobalSettings.TryGet('confluence.token.' + SourceId, StoredKey) then begin
+      lblLastError.Caption := 'Confluence token is missing.';
+      Exit;
+    end;
+    Token := DecryptSecret(StoredKey);
+    Req.Token := Token;
+    StartIndexWorker(False, Req, nil);
+  end;
 end;
 
 procedure TKnowledgeBaseConfigForm.btnCancelClick(Sender: TObject);

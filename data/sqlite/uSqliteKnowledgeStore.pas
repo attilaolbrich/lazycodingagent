@@ -25,6 +25,8 @@ type
     procedure UpsertDocument(const AId, ASourceId, ATitle, ALoc, AContentHash: string);
     procedure ListSources(AIds, AKinds, AUris: TStringList);
     procedure DeleteSource(const ASourceId: string);
+    procedure HideSource(const ASourceId: string);
+    function GetSourceConfig(const ASourceId: string; out AConfigJson: string): Boolean;
     procedure ListDocuments(const ASourceId: string; AIds, ATitles, ALocs: TStringList);
     function FindDocument(const ADocumentId: string; out ATitle, ALoc: string): Boolean;
     procedure ListChunks(const ADocumentId: string; out AChunks: TKnowledgeChunkRows);
@@ -507,6 +509,58 @@ begin
     SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(ASourceId)), -1,
       SQLITE_TRANSIENT), FDb, 'bind');
     SqliteStepDone(sqlite3_step(Stmt), FDb, 'delete source');
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+end;
+
+procedure TSqliteKnowledgeStore.HideSource(const ASourceId: string);
+var
+  Stmt: PSqlite3Stmt;
+begin
+  if Trim(ASourceId) = '' then
+    Exit;
+  SqliteCheck(sqlite3_prepare_v2(FDb,
+    'UPDATE knowledge_sources SET enabled=0 WHERE id=?1',
+    -1, @Stmt, nil), FDb, 'hide source disable');
+  try
+    SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(ASourceId)), -1,
+      SQLITE_TRANSIENT), FDb, 'bind');
+    SqliteStepDone(sqlite3_step(Stmt), FDb, 'hide source disable');
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+  SqliteCheck(sqlite3_prepare_v2(FDb,
+    'DELETE FROM documents WHERE source_id=?1',
+    -1, @Stmt, nil), FDb, 'hide source documents');
+  try
+    SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(ASourceId)), -1,
+      SQLITE_TRANSIENT), FDb, 'bind');
+    SqliteStepDone(sqlite3_step(Stmt), FDb, 'hide source documents');
+  finally
+    sqlite3_finalize(Stmt);
+  end;
+end;
+
+function TSqliteKnowledgeStore.GetSourceConfig(const ASourceId: string;
+  out AConfigJson: string): Boolean;
+var
+  Stmt: PSqlite3Stmt;
+begin
+  Result := False;
+  AConfigJson := '';
+  if Trim(ASourceId) = '' then
+    Exit;
+  SqliteCheck(sqlite3_prepare_v2(FDb,
+    'SELECT config_json FROM knowledge_sources WHERE id=?1',
+    -1, @Stmt, nil), FDb, 'get source config');
+  try
+    SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(ASourceId)), -1,
+      SQLITE_TRANSIENT), FDb, 'bind');
+    if sqlite3_step(Stmt) <> SQLITE_ROW then
+      Exit;
+    AConfigJson := ColumnText(Stmt, 0);
+    Result := True;
   finally
     sqlite3_finalize(Stmt);
   end;

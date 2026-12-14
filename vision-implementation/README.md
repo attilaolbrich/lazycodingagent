@@ -25,7 +25,7 @@ Design reference (do not execute from these):
 
 ## NEXT
 
-**[024-task-confluence-connector.md](024-task-confluence-connector.md)**
+**[025-task-brain-schema.md](025-task-brain-schema.md)**
 
 ## Queue
 
@@ -56,7 +56,7 @@ Design reference (do not execute from these):
 | [x] | 021 | [021-task-workflow-trace-links.md](021-task-workflow-trace-links.md) | Trace rows name agent, stage, and plan revision |
 | [x] | 022 | [022-task-url-ingest.md](022-task-url-ingest.md) | Scoped URL ingest with private-network blocks |
 | [x] | 023 | [023-task-pdf-text-ingest.md](023-task-pdf-text-ingest.md) | Text-layer PDF ingest, no OCR |
-| [ ] | 024 | [024-task-confluence-connector.md](024-task-confluence-connector.md) | Confluence connector behind the ingest interface |
+| [x] | 024 | [024-task-confluence-connector.md](024-task-confluence-connector.md) | Confluence connector behind the ingest interface |
 | [ ] | 025 | [025-task-brain-schema.md](025-task-brain-schema.md) | `IBrainBackend` and scoped memory tables |
 | [ ] | 026 | [026-task-brain-candidates.md](026-task-brain-candidates.md) | Optional async candidates; approve, edit, reject |
 | [ ] | 027 | [027-task-brain-retrieval.md](027-task-brain-retrieval.md) | Approved memories only, separate from the system prompt |

@@ -26,6 +26,7 @@ function FetchUrlPages(AHttp: IHttpGet; const AStartUrl: string; ADepth: Integer
 
 function CreateSafeHttpGet(AResolve: TResolveProc): IHttpGet;
 function DefaultProductionResolve: TResolveProc;
+function StripHtmlToText(const Html: string): string;
 
 implementation
 

@@ -90,7 +90,7 @@ object KnowledgeBaseConfigForm: TKnowledgeBaseConfigForm
       Left = 0
       Height = 28
       Top = 4
-      Width = 120
+      Width = 105
       Caption = '+ Add source'
       ButtonRole = tbrPrimary
       OnClick = btnAddSourceClick
@@ -98,10 +98,10 @@ object KnowledgeBaseConfigForm: TKnowledgeBaseConfigForm
     end
     object btnRemove: TLcaPaintButton
       Cursor = crHandPoint
-      Left = 128
+      Left = 109
       Height = 28
       Top = 4
-      Width = 120
+      Width = 85
       Caption = 'Remove'
       ButtonRole = tbrSecondary
       Enabled = False
@@ -110,25 +110,37 @@ object KnowledgeBaseConfigForm: TKnowledgeBaseConfigForm
     end
     object btnReindex: TLcaPaintButton
       Cursor = crHandPoint
-      Left = 256
+      Left = 198
       Height = 28
       Top = 4
-      Width = 120
+      Width = 85
       Caption = 'Reindex'
       Enabled = False
       OnClick = btnReindexClick
       TabOrder = 2
     end
-    object btnCancel: TLcaPaintButton
+    object btnDisable: TLcaPaintButton
       Cursor = crHandPoint
-      Left = 384
+      Left = 287
       Height = 28
       Top = 4
-      Width = 120
+      Width = 90
+      Caption = 'Disable'
+      ButtonRole = tbrSecondary
+      Enabled = False
+      OnClick = btnDisableClick
+      TabOrder = 3
+    end
+    object btnCancel: TLcaPaintButton
+      Cursor = crHandPoint
+      Left = 383
+      Height = 28
+      Top = 4
+      Width = 100
       Caption = 'Cancel'
       Enabled = False
       OnClick = btnCancelClick
-      TabOrder = 3
+      TabOrder = 4
     end
   end
   object pnlPaste: TPanel
@@ -141,6 +153,79 @@ object KnowledgeBaseConfigForm: TKnowledgeBaseConfigForm
     ClientHeight = 120
     ClientWidth = 600
     TabOrder = 3
+    object pnlConfluence: TPanel
+      Left = 0
+      Height = 84
+      Top = 0
+      Width = 600
+      Align = alClient
+      BevelOuter = bvNone
+      ClientHeight = 84
+      ClientWidth = 600
+      TabOrder = 2
+      Visible = False
+      object pnlConfBase: TPanel
+        Left = 0
+        Height = 28
+        Top = 0
+        Width = 600
+        Align = alTop
+        BevelOuter = bvNone
+        ClientHeight = 28
+        ClientWidth = 600
+        TabOrder = 0
+        object edtConfBase: TEdit
+          Left = 0
+          Height = 28
+          Top = 0
+          Width = 600
+          Align = alClient
+          TabOrder = 0
+          TextHint = 'Confluence base URL'
+        end
+      end
+      object pnlConfPage: TPanel
+        Left = 0
+        Height = 28
+        Top = 28
+        Width = 600
+        Align = alTop
+        BevelOuter = bvNone
+        ClientHeight = 28
+        ClientWidth = 600
+        TabOrder = 1
+        object edtConfPage: TEdit
+          Left = 0
+          Height = 28
+          Top = 0
+          Width = 600
+          Align = alClient
+          TabOrder = 0
+          TextHint = 'Root page id'
+        end
+      end
+      object pnlConfToken: TPanel
+        Left = 0
+        Height = 28
+        Top = 56
+        Width = 600
+        Align = alTop
+        BevelOuter = bvNone
+        ClientHeight = 28
+        ClientWidth = 600
+        TabOrder = 2
+        object edtConfToken: TEdit
+          Left = 0
+          Height = 28
+          Top = 0
+          Width = 600
+          Align = alClient
+          PasswordChar = '*'
+          TabOrder = 0
+          TextHint = 'Bearer API token'
+        end
+      end
+    end
     object pnlUrlBar: TPanel
       Left = 0
       Height = 36

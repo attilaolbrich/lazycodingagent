@@ -51,6 +51,8 @@ type
     procedure UpsertDocument(const AId, ASourceId, ATitle, ALoc, AContentHash: string);
     procedure ListSources(AIds, AKinds, AUris: TStringList);
     procedure DeleteSource(const ASourceId: string);
+    procedure HideSource(const ASourceId: string);
+    function GetSourceConfig(const ASourceId: string; out AConfigJson: string): Boolean;
     procedure ListDocuments(const ASourceId: string; AIds, ATitles, ALocs: TStringList);
     function FindDocument(const ADocumentId: string; out ATitle, ALoc: string): Boolean;
     procedure ListChunks(const ADocumentId: string; out AChunks: TKnowledgeChunkRows);
@@ -116,6 +118,17 @@ end;
 
 procedure TFakeKnowledgeStore.DeleteSource(const ASourceId: string);
 begin
+end;
+
+procedure TFakeKnowledgeStore.HideSource(const ASourceId: string);
+begin
+end;
+
+function TFakeKnowledgeStore.GetSourceConfig(const ASourceId: string;
+  out AConfigJson: string): Boolean;
+begin
+  Result := False;
+  AConfigJson := '';
 end;
 
 procedure TFakeKnowledgeStore.ListDocuments(const ASourceId: string;

@@ -90,10 +90,10 @@ Help: what to type (base URL, page id, token), page cap, disable removes indexed
 
 ## 11. Done when
 
-- [ ] Fake tree indexes and disable removes search hits.
-- [ ] Token is encrypted at rest and absent from errors and `config_json`.
-- [ ] Private base URL is rejected.
-- [ ] Checkbox 024 checked, **NEXT** is task 025.
+- [x] Fake tree indexes and disable removes search hits.
+- [x] Token is encrypted at rest and absent from errors and `config_json`.
+- [x] Private base URL is rejected.
+- [x] Checkbox 024 checked, **NEXT** is task 025.
 
 ## 12. Stop
 
