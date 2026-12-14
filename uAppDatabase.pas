@@ -294,6 +294,107 @@ begin
   if Err <> nil then sqlite3_free(Err);
 end;
 
+procedure ExecCreateWorkspaceKnowledgeTables(ADb: PSqlite3);
+var
+  Err: PAnsiChar;
+begin
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TABLE knowledge_sources (' +
+    '  id TEXT PRIMARY KEY,' +
+    '  kind TEXT NOT NULL,' +
+    '  uri TEXT NOT NULL,' +
+    '  config_json TEXT NOT NULL DEFAULT ''{}'',' +
+    '  enabled INTEGER NOT NULL DEFAULT 1,' +
+    '  updated_at TEXT NOT NULL' +
+    ');', nil, nil, @Err), ADb, 'workspace knowledge_sources');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TABLE documents (' +
+    '  id TEXT PRIMARY KEY,' +
+    '  source_id TEXT NOT NULL,' +
+    '  title TEXT NOT NULL,' +
+    '  loc TEXT NOT NULL,' +
+    '  content_hash TEXT NOT NULL,' +
+    '  fetched_at TEXT NOT NULL,' +
+    '  FOREIGN KEY (source_id) REFERENCES knowledge_sources(id) ON DELETE CASCADE' +
+    ');', nil, nil, @Err), ADb, 'workspace documents');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TABLE chunks (' +
+    '  id TEXT PRIMARY KEY,' +
+    '  document_id TEXT NOT NULL,' +
+    '  chunk_index INTEGER NOT NULL,' +
+    '  text TEXT NOT NULL,' +
+    '  loc_detail TEXT NOT NULL DEFAULT '''',' +
+    '  content_hash TEXT NOT NULL,' +
+    '  FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE' +
+    ');', nil, nil, @Err), ADb, 'workspace chunks');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE INDEX idx_chunks_document ON chunks(document_id, chunk_index);', nil,
+    nil, @Err), ADb, 'workspace idx_chunks_document');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE INDEX idx_documents_source ON documents(source_id);', nil, nil, @Err), ADb,
+    'workspace idx_documents_source');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE VIRTUAL TABLE chunks_fts USING fts5(' +
+    '  text,' +
+    '  content=''chunks'',' +
+    '  content_rowid=''rowid''' +
+    ');', nil, nil, @Err), ADb, 'workspace chunks_fts');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TRIGGER chunks_ai AFTER INSERT ON chunks BEGIN ' +
+    'INSERT INTO chunks_fts(rowid, text) VALUES (new.rowid, new.text); END;',
+    nil, nil, @Err), ADb, 'workspace chunks_ai');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TRIGGER chunks_ad AFTER DELETE ON chunks BEGIN ' +
+    'INSERT INTO chunks_fts(chunks_fts, rowid, text) VALUES(''delete'', old.rowid, old.text); END;',
+    nil, nil, @Err), ADb, 'workspace chunks_ad');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TRIGGER chunks_au AFTER UPDATE ON chunks BEGIN ' +
+    'INSERT INTO chunks_fts(chunks_fts, rowid, text) VALUES(''delete'', old.rowid, old.text); ' +
+    'INSERT INTO chunks_fts(rowid, text) VALUES (new.rowid, new.text); END;',
+    nil, nil, @Err), ADb, 'workspace chunks_au');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TABLE chunk_embeddings (' +
+    '  chunk_id TEXT PRIMARY KEY,' +
+    '  model_id TEXT NOT NULL,' +
+    '  dim INTEGER NOT NULL,' +
+    '  normalized INTEGER NOT NULL DEFAULT 1,' +
+    '  embedding_blob BLOB NOT NULL,' +
+    '  FOREIGN KEY (chunk_id) REFERENCES chunks(id) ON DELETE CASCADE' +
+    ');', nil, nil, @Err), ADb, 'workspace chunk_embeddings');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TABLE ingest_jobs (' +
+    '  id TEXT PRIMARY KEY,' +
+    '  source_id TEXT,' +
+    '  status TEXT NOT NULL,' +
+    '  cursor_json TEXT NOT NULL DEFAULT ''{}'',' +
+    '  error_message TEXT NOT NULL DEFAULT '''',' +
+    '  cancelled INTEGER NOT NULL DEFAULT 0,' +
+    '  updated_at TEXT NOT NULL' +
+    ');', nil, nil, @Err), ADb, 'workspace ingest_jobs');
+  if Err <> nil then sqlite3_free(Err);
+end;
+
 class procedure TAppDatabase.RunGlobalMigrations(ADb: Pointer);
 var
   Db: PSqlite3;
@@ -540,6 +641,27 @@ begin
       Err := nil;
       SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db,
         'workspace execution plan migration commit');
+      if Err <> nil then sqlite3_free(Err);
+    except
+      Err := nil;
+      sqlite3_exec(Db, 'ROLLBACK;', nil, nil, @Err);
+      if Err <> nil then sqlite3_free(Err);
+      raise;
+    end;
+  end;
+  if not QueryTableExists(ADb, 'knowledge_sources') then
+  begin
+    NextVer := QuerySchemaVersion(ADb) + 1;
+    Err := nil;
+    SqliteCheck(sqlite3_exec(Db, 'BEGIN IMMEDIATE;', nil, nil, @Err), Db,
+      'workspace knowledge migration begin');
+    if Err <> nil then sqlite3_free(Err);
+    try
+      ExecCreateWorkspaceKnowledgeTables(Db);
+      RecordMigration(Db, NextVer);
+      Err := nil;
+      SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db,
+        'workspace knowledge migration commit');
       if Err <> nil then sqlite3_free(Err);
     except
       Err := nil;

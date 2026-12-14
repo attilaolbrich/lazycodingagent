@@ -3,7 +3,7 @@ program test_app_database;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, Classes, uAppDatabase, uRepositoryInterfaces;
+  SysUtils, Classes, uAppDatabase, uRepositoryInterfaces, uSqliteKnowledgeSchemaProbe;
 
 function TempDataRoot: string;
 begin
@@ -34,6 +34,8 @@ begin
       Fail('Global database must not have execution_traces table');
     if TAppDatabase.TableExists(adsGlobal, '', 'execution_plans') then
       Fail('Global database must not have execution_plans table');
+    if TAppDatabase.TableExists(adsGlobal, '', 'chunks') then
+      Fail('Global database must not have chunks table');
     TAppDatabase.GlobalSettings.SetString('m0.probe', Probe);
   finally
     TAppDatabase.CloseGlobal;
@@ -63,8 +65,8 @@ begin
   TAppDatabase.SetConfigRootOverride(TempDataRoot);
   TAppDatabase.OpenWorkspace(WsId);
   try
-    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 3 then
-      Fail('Expected schema version 3 on workspace database');
+    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 4 then
+      Fail('Expected schema version 4 on workspace database');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'sessions') then
       Fail('Workspace missing sessions table');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'messages') then
@@ -79,6 +81,18 @@ begin
       Fail('Workspace missing execution_plans table');
     if not TAppDatabase.TableExists(adsWorkspace, WsId, 'execution_tasks') then
       Fail('Workspace missing execution_tasks table');
+    if not TAppDatabase.TableExists(adsWorkspace, WsId, 'knowledge_sources') then
+      Fail('Workspace missing knowledge_sources table');
+    if not TAppDatabase.TableExists(adsWorkspace, WsId, 'documents') then
+      Fail('Workspace missing documents table');
+    if not TAppDatabase.TableExists(adsWorkspace, WsId, 'chunks') then
+      Fail('Workspace missing chunks table');
+    if not TAppDatabase.TableExists(adsWorkspace, WsId, 'chunk_embeddings') then
+      Fail('Workspace missing chunk_embeddings table');
+    if not TAppDatabase.TableExists(adsWorkspace, WsId, 'ingest_jobs') then
+      Fail('Workspace missing ingest_jobs table');
+    if not TAppDatabase.TableExists(adsWorkspace, WsId, 'chunks_fts') then
+      Fail('Workspace missing chunks_fts table');
     if TAppDatabase.TableExists(adsWorkspace, WsId, 'workspaces') then
       Fail('Workspace must not have workspaces table');
     if TAppDatabase.TableExists(adsWorkspace, WsId, 'llm_providers') then
@@ -97,7 +111,7 @@ begin
     Fail('workspace.db was not created at ' + DbPath);
   TAppDatabase.OpenWorkspace(WsId);
   try
-    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 3 then
+    if TAppDatabase.SchemaVersion(adsWorkspace, WsId) <> 4 then
       Fail('Workspace schema version mismatch after reopen');
   finally
     TAppDatabase.CloseWorkspace(WsId);
@@ -302,6 +316,47 @@ begin
   end;
 end;
 
+function WorkspaceDbPath(const AWsId: string): string;
+begin
+  Result := TAppDatabase.ConfigRoot + 'workspaces' + PathDelim + AWsId + PathDelim +
+    'workspace.db';
+end;
+
+procedure TestKnowledgeFts;
+const
+  WsId = 'test-ws-knowledge';
+var
+  DbPath: string;
+begin
+  TAppDatabase.SetConfigRootOverride(TempDataRoot);
+  TAppDatabase.OpenWorkspace(WsId);
+  try
+    DbPath := WorkspaceDbPath(WsId);
+    ProbeInsertSample(DbPath);
+    if ProbeFtsCount(DbPath, 'alpha') <> 1 then
+      Fail('FTS alpha count expected 1');
+    ProbeUpdateChunkText(DbPath, 'chk1', 'beta');
+    if ProbeFtsCount(DbPath, 'alpha') <> 0 then
+      Fail('FTS alpha should be gone after update');
+    if ProbeFtsCount(DbPath, 'beta') <> 1 then
+      Fail('FTS beta count expected 1');
+    ProbeDeleteChunk(DbPath, 'chk1');
+    if ProbeFtsCount(DbPath, 'alpha') <> 0 then
+      Fail('FTS alpha should be 0 after delete');
+    if ProbeFtsCount(DbPath, 'beta') <> 0 then
+      Fail('FTS beta should be 0 after delete');
+    ProbeDeleteSource(DbPath, 'src1');
+    if ProbeCountRows(DbPath, 'documents') <> 0 then
+      Fail('documents should be empty after source delete');
+    if ProbeCountRows(DbPath, 'chunks') <> 0 then
+      Fail('chunks should be empty after source delete');
+    if ProbeFtsCount(DbPath, 'beta') <> 0 then
+      Fail('FTS beta should be 0 after cascade');
+  finally
+    TAppDatabase.CloseWorkspace(WsId);
+  end;
+end;
+
 procedure TestRejectBadWorkspaceIds;
 begin
   TAppDatabase.SetConfigRootOverride(TempDataRoot);
@@ -330,6 +385,7 @@ begin
   TestGlobalRoundTrip(Probe);
   TestSyntaxSchemes;
   TestWorkspaceSchema;
+  TestKnowledgeFts;
   TestExecutionTraces;
   TestRejectBadWorkspaceIds;
   TAppDatabase.ClearConfigRootOverride;

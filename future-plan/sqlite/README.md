@@ -18,7 +18,7 @@ The active rule is in [vision-implementation/README.md](../../vision-implementat
 | --- | --- | --- | --- |
 | [x] | m0 | [m0-foundation.md](m0-foundation.md) | Static SQLite M0 (shipped) |
 | [x] | m1a | [m1-global-schema-v2.md](m1-global-schema-v2.md) | Global DB migration v2 tables (`syntax_schemes` shipped later as global v4) |
-| [x] | m1b | [m1-workspace-schema-v2.md](m1-workspace-schema-v2.md) | Workspace DB chat schema + split migrations (vision 001; fresh workspace version is 3 with chat, traces, and execution plans) |
+| [x] | m1b | [m1-workspace-schema-v2.md](m1-workspace-schema-v2.md) | Workspace DB chat schema + split migrations (vision 001; fresh workspace version is 4 with chat, traces, execution plans, and knowledge) |
 | [x] | m1c | [m1-read-through-workspace-state.md](m1-read-through-workspace-state.md) | `uWorkspaceState` → SQLite repos |
 | [x] | m1d | [m1-read-through-workspace-registry.md](m1-read-through-workspace-registry.md) | `uWorkspaceRegistry` → SQLite |
 | [x] | m1e | [m1-read-through-chat-sessions.md](m1-read-through-chat-sessions.md) | `uChatSessionStore` → SQLite (vision 002) |

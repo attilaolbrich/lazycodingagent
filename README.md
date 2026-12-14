@@ -405,7 +405,7 @@ Tool messages returned to the LLM are **JSON strings**. Failures include an `err
 
 ### Running tool integration tests
 
-[`tests/run_tests.sh`](tests/run_tests.sh) / [`.bat`](tests/run_tests.bat) compile tool-driver tests, run **`tests/test_help_index`** against `help/index.json`, and when `lazbuild` is on `PATH`, run **`tests/test_app_database`**, **`tests/test_trace_replay`**, **`tests/test_trace_export`**, **`tests/test_execution_plans`**, and **`tests/test_chat_sessions`** (SQLite: global schema v4, workspace schema v3 with chat tables, execution traces, and execution plans, trace replay and scrubbed export, execution-plan repository and progress markdown, syntax schemes seed, chat round-trip).
+[`tests/run_tests.sh`](tests/run_tests.sh) / [`.bat`](tests/run_tests.bat) compile tool-driver tests, run **`tests/test_help_index`** against `help/index.json`, and when `lazbuild` is on `PATH`, run **`tests/test_app_database`**, **`tests/test_trace_replay`**, **`tests/test_trace_export`**, **`tests/test_execution_plans`**, and **`tests/test_chat_sessions`** (SQLite: global schema v4, workspace schema v4 with chat tables, execution traces, execution plans, and knowledge tables with FTS5, trace replay and scrubbed export, execution-plan repository and progress markdown, syntax schemes seed, chat round-trip).
 
 ### Manual check: parallel chat sessions
 
