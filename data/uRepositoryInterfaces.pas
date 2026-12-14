@@ -218,6 +218,7 @@ type
     procedure SetEvidence(const APlanId, ATaskId, ATraceId: string);
     function NextEligibleTaskId(const APlanId: string): string;
     procedure ReconcileAfterRestart(const APlanId: string);
+    procedure DeletePlan(const APlanId: string);
   end;
 
   TKnowledgeChunkRow = record
@@ -328,6 +329,24 @@ type
     function Find(const AId: string; out ARole: TAgentRoleRow): Boolean;
     procedure ListRoles(out ARoles: TAgentRoleRows);
     function ToolAllowed(const ARoleId, AToolName: string): Boolean;
+  end;
+
+  TWorkflowArtifact = record
+    Id: string;
+    PlanId: string;
+    TaskId: string;
+    Stage: string;
+    Body: string;
+    TraceId: string;
+    CreatedAt: string;
+  end;
+  TWorkflowArtifactRows = array of TWorkflowArtifact;
+
+  IWorkflowArtifactRepository = interface
+    ['{F9C234E6-8150-43DD-A297-B3E5F6A478C9}']
+    function Add(const AItem: TWorkflowArtifact; out AError: string): Boolean;
+    procedure ListForTask(const APlanId, ATaskId: string; out AItems: TWorkflowArtifactRows);
+    function Latest(const APlanId, ATaskId, AStage: string; out AItem: TWorkflowArtifact): Boolean;
   end;
 
 implementation

@@ -45,6 +45,7 @@ type
     class function KnowledgeStore(const AWsId: string): IKnowledgeStore;
     class function KnowledgeIndex(const AWsId: string): IKnowledgeIndexRepository;
     class function AgentRoles(const AWsId: string): IAgentRoleRepository;
+    class function WorkflowArtifacts(const AWsId: string): IWorkflowArtifactRepository;
     class function IsGlobalOpen: Boolean;
     class function SchemaVersion(AScope: TAppDatabaseScope; const AWsId: string = ''): Integer;
     class function TableExists(AScope: TAppDatabaseScope; const AWsId, ATable: string): Boolean;
@@ -58,7 +59,7 @@ uses
   uSqliteMcpRepository, uSqliteBrowserReadRepository, uSqliteChatSessionRepository,
   uSqliteSyntaxSchemeRepository, uSqliteExecutionTraceRepository,
   uSqliteExecutionPlanRepository, uSqliteKnowledgeStore, uSqliteKnowledgeIndex,
-  uSqliteAgentRoleRepository, uBuiltinSchemeJson;
+  uSqliteAgentRoleRepository, uSqliteWorkflowArtifactRepository, uBuiltinSchemeJson;
 
 const
   ENV_DATA_ROOT = 'LAZYCODINGAGENT_DATA_ROOT';
@@ -457,6 +458,30 @@ begin
   if Err <> nil then sqlite3_free(Err);
 end;
 
+procedure ExecCreateWorkspaceWorkflowArtifactTables(ADb: PSqlite3);
+var
+  Err: PAnsiChar;
+begin
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE TABLE workflow_artifacts (' +
+    '  id TEXT PRIMARY KEY,' +
+    '  plan_id TEXT NOT NULL,' +
+    '  task_id TEXT NOT NULL,' +
+    '  stage TEXT NOT NULL CHECK (stage IN (''plan'',''implementation'',''review'')),' +
+    '  body TEXT NOT NULL,' +
+    '  trace_id TEXT NOT NULL DEFAULT '''',' +
+    '  created_at TEXT NOT NULL,' +
+    '  FOREIGN KEY (plan_id) REFERENCES execution_plans(id) ON DELETE CASCADE' +
+    ');', nil, nil, @Err), ADb, 'workspace workflow_artifacts');
+  if Err <> nil then sqlite3_free(Err);
+  Err := nil;
+  SqliteCheck(sqlite3_exec(ADb,
+    'CREATE INDEX idx_artifacts_task ON workflow_artifacts(plan_id, task_id, created_at);',
+    nil, nil, @Err), ADb, 'workspace idx_artifacts_task');
+  if Err <> nil then sqlite3_free(Err);
+end;
+
 class procedure TAppDatabase.RunGlobalMigrations(ADb: Pointer);
 var
   Db: PSqlite3;
@@ -746,6 +771,27 @@ begin
       Err := nil;
       SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db,
         'workspace agent role migration commit');
+      if Err <> nil then sqlite3_free(Err);
+    except
+      Err := nil;
+      sqlite3_exec(Db, 'ROLLBACK;', nil, nil, @Err);
+      if Err <> nil then sqlite3_free(Err);
+      raise;
+    end;
+  end;
+  if not QueryTableExists(ADb, 'workflow_artifacts') then
+  begin
+    NextVer := QuerySchemaVersion(ADb) + 1;
+    Err := nil;
+    SqliteCheck(sqlite3_exec(Db, 'BEGIN IMMEDIATE;', nil, nil, @Err), Db,
+      'workspace workflow artifact migration begin');
+    if Err <> nil then sqlite3_free(Err);
+    try
+      ExecCreateWorkspaceWorkflowArtifactTables(Db);
+      RecordMigration(Db, NextVer);
+      Err := nil;
+      SqliteCheck(sqlite3_exec(Db, 'COMMIT;', nil, nil, @Err), Db,
+        'workspace workflow artifact migration commit');
       if Err <> nil then sqlite3_free(Err);
     except
       Err := nil;
@@ -1049,6 +1095,20 @@ begin
   if Idx < 0 then
     raise Exception.Create('Workspace database is not open: ' + Id);
   Result := TSqliteAgentRoleRepository.Create(PSqlite3(Pointer(GWorkspaceDbs.Objects[Idx])));
+end;
+
+class function TAppDatabase.WorkflowArtifacts(const AWsId: string): IWorkflowArtifactRepository;
+var
+  Id: string;
+  Idx: Integer;
+begin
+  if GWorkspaceDbs = nil then
+    raise Exception.Create('Workspace database is not open');
+  Id := SanitizeWorkspaceId(AWsId);
+  Idx := GWorkspaceDbs.IndexOf(Id);
+  if Idx < 0 then
+    raise Exception.Create('Workspace database is not open: ' + Id);
+  Result := TSqliteWorkflowArtifactRepository.Create(PSqlite3(Pointer(GWorkspaceDbs.Objects[Idx])));
 end;
 
 class function TAppDatabase.SchemaVersion(AScope: TAppDatabaseScope; const AWsId: string): Integer;

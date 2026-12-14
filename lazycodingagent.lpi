@@ -696,6 +696,14 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="data\sqlite\uSqliteWorkflowArtifactRepository.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="uWorkflowHandoff.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="uKnowledgeIngest.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

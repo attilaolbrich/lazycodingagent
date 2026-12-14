@@ -24,6 +24,8 @@ After you send a message, the engine roughly does:
 
 Tool permission is enforced in application code before a tool runs, not by the model prompt. Normal chat uses no named role, so behavior is unchanged. A named agent role may only call tools listed in its workspace allow-list, and write tools are blocked when that role is not allowed to write. The prompt cannot add a tool to the list.
 
+When a multi-step workflow runs, the next agent receives the stored handoff (plan, implementation summary, or review) prefixed with `[handoff stage=...]`, not the previous agent's full chat. The automatic workflow loop is not on yet.
+
 Unexpected tool exceptions are caught at the tool boundary, converted to the same error JSON shape, and returned to the model so the loop can continue instead of stopping under the debugger.
 
 This pattern is often called **ReAct**: the model reasons in natural language, then acts via tools, then reasons again on the results.

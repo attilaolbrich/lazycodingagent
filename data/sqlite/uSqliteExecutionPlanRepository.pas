@@ -27,6 +27,7 @@ type
     procedure SetEvidence(const APlanId, ATaskId, ATraceId: string);
     function NextEligibleTaskId(const APlanId: string): string;
     procedure ReconcileAfterRestart(const APlanId: string);
+    procedure DeletePlan(const APlanId: string);
   end;
 
 implementation
@@ -420,6 +421,24 @@ begin
     if Tasks[I].ApprovalStatus = 'pending' then Continue;
     if not DependsSatisfied(Tasks, Tasks[I]) then Continue;
     Exit(Tasks[I].TaskId);
+  end;
+end;
+
+procedure TSqliteExecutionPlanRepository.DeletePlan(const APlanId: string);
+var
+  Stmt: PSqlite3Stmt;
+begin
+  if Trim(APlanId) = '' then
+    Exit;
+  SqliteCheck(sqlite3_prepare_v2(FDb,
+    'DELETE FROM execution_plans WHERE id=?1',
+    -1, @Stmt, nil), FDb, 'delete plan');
+  try
+    SqliteCheck(sqlite3_bind_text(Stmt, 1, PAnsiChar(AnsiString(APlanId)), -1,
+      SQLITE_TRANSIENT), FDb, 'bind plan id');
+    SqliteStepDone(sqlite3_step(Stmt), FDb, 'delete plan');
+  finally
+    sqlite3_finalize(Stmt);
   end;
 end;
 

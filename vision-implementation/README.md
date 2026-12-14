@@ -25,7 +25,7 @@ Design reference (do not execute from these):
 
 ## NEXT
 
-**[019-task-workflow-artifacts.md](019-task-workflow-artifacts.md)**
+**[020-task-sequential-workflow.md](020-task-sequential-workflow.md)**
 
 ## Queue
 
@@ -51,7 +51,7 @@ Design reference (do not execute from these):
 | [x] | 016 | [016-task-knowledge-tools.md](016-task-knowledge-tools.md) | Knowledge tools and bounded context enrichment |
 | [x] | 017 | [017-task-knowledge-settings-ui.md](017-task-knowledge-settings-ui.md) | Knowledge Base dialog for local sources |
 | [x] | 018 | [018-task-agent-role-model.md](018-task-agent-role-model.md) | Roles and tool allow-lists enforced in code |
-| [ ] | 019 | [019-task-workflow-artifacts.md](019-task-workflow-artifacts.md) | Handoff artifacts instead of full transcripts |
+| [x] | 019 | [019-task-workflow-artifacts.md](019-task-workflow-artifacts.md) | Handoff artifacts instead of full transcripts |
 | [ ] | 020 | [020-task-sequential-workflow.md](020-task-sequential-workflow.md) | Planner, approval, coder, reviewer, bounded repair |
 | [ ] | 021 | [021-task-workflow-trace-links.md](021-task-workflow-trace-links.md) | Trace rows name agent, stage, and plan revision |
 | [ ] | 022 | [022-task-url-ingest.md](022-task-url-ingest.md) | Scoped URL ingest with private-network blocks |

@@ -103,10 +103,10 @@ One sentence in [`help/how-the-agent-works.md`](../help/how-the-agent-works.md):
 
 ## 11. Done when
 
-- [ ] Oversize body is rejected.
-- [ ] Handoff text has the stage prefix and no transcript API is added.
-- [ ] Cascade delete works.
-- [ ] Checkbox 019 checked, **NEXT** is task 020.
+- [x] Oversize body is rejected.
+- [x] Handoff text has the stage prefix and no transcript API is added.
+- [x] Cascade delete works.
+- [x] Checkbox 019 checked, **NEXT** is task 020.
 
 ## 12. Stop
 

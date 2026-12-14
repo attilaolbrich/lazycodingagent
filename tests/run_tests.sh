@@ -78,6 +78,8 @@ if command -v lazbuild >/dev/null 2>&1; then
   "$ROOT/tests/test_knowledge_tools"
   lazbuild "$ROOT/tests/test_agent_roles.lpi"
   "$ROOT/tests/test_agent_roles"
+  lazbuild "$ROOT/tests/test_workflow_artifacts.lpi"
+  "$ROOT/tests/test_workflow_artifacts"
 fi
 "$TEST_OUTPUT/test_agent_rules" "$TEST_OUTPUT/rules-fixture"
 "$TEST_OUTPUT/test_web_fetch" "$ROOT/tests/fixtures/web_fetch/sample.html"
